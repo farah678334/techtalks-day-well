@@ -1,0 +1,277 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Utensils,
+  Footprints,
+  Moon,
+  UserRound,
+  Check,
+  Leaf,
+} from "lucide-react";
+
+import styles from "./page.module.css";
+import { tasksResponse } from "../../lib/supabase/fakeData";
+
+const categories = [
+  {
+    name: "Nutrition",
+    icon: Utensils,
+    description: "Nourish your body",
+  },
+  {
+    name: "Movement",
+    icon: Footprints,
+    description: "Move at your own pace",
+  },
+  {
+    name: "Rest",
+    icon: Moon,
+    description: "Give yourself time to recharge",
+  },
+  {
+    name: "Personal",
+    icon: UserRound,
+    description: "Your personal little steps",
+  },
+];
+
+function formatTaskTime(time) {
+  if (!time) return "";
+
+  // Keep older AM/PM values readable.
+  if (/AM|PM/i.test(time)) return time;
+
+  const match = time.match(/^(\d{1,2}):(\d{2})$/);
+
+  if (!match) return time;
+
+  const date = new Date(
+    2000,
+    0,
+    1,
+    Number(match[1]),
+    Number(match[2])
+  );
+
+  return date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export default function DailyPlanPage() {
+  const [dailyTasks, setDailyTasks] = useState(tasksResponse.data);
+  const [lightDay, setLightDay] = useState(false);
+  const [tasksLoaded, setTasksLoaded] = useState(false);
+  const [formattedDate, setFormattedDate] = useState("");
+
+  // Load the same tasks used by the Dashboard.
+  useEffect(() => {
+    const savedTasks = localStorage.getItem("daywell-tasks");
+
+    const savedLightDay = localStorage.getItem("daywell-light-day");
+
+  if (savedLightDay !== null) {
+    setLightDay(JSON.parse(savedLightDay));
+  }
+
+    if (savedTasks) {
+      try {
+        setDailyTasks(JSON.parse(savedTasks));
+      } catch (error) {
+        console.error("Could not load saved tasks:", error);
+      }
+    }
+
+    setFormattedDate(
+      new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    );
+
+    setTasksLoaded(true);
+  }, []);
+
+  // Save task changes using the Dashboard's storage key.
+  useEffect(() => {
+    if (!tasksLoaded) return;
+
+    localStorage.setItem(
+      "daywell-tasks",
+      JSON.stringify(dailyTasks)
+    );
+  }, [dailyTasks, tasksLoaded]);
+
+  // Calculate daily progress.
+  const visibleTasks = lightDay
+  ? dailyTasks.filter((task) => task.essential)
+  : dailyTasks;
+
+const completedTasks = visibleTasks.filter((task) => task.done).length;
+const totalTasks = visibleTasks.length;
+
+const progress =
+  totalTasks > 0
+    ? Math.round((completedTasks / totalTasks) * 100)
+    : 0;
+
+  // Complete or uncomplete a task.
+  const toggleTask = (taskId) => {
+    setDailyTasks((previousTasks) =>
+      previousTasks.map((task) =>
+        task.id === taskId
+          ? { ...task, done: !task.done }
+          : task
+      )
+    );
+  };
+
+  return (
+    <main className={styles.dailyPlan}>
+      {/* Page header */}
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>DAYWELL</p>
+
+          <h1>My Daily Plan</h1>
+
+          <p className={styles.headerSentence}>
+            Your day, your pace. Let's make today a little better.
+          </p>
+
+          <p className={styles.date}>{formattedDate}</p>
+          {lightDay && (
+  <span className={styles.lightDayBadge}>
+    <Leaf size={14} />
+    Light Day Mode
+  </span>
+)}
+        </div>
+      </header>
+
+      {/* Daily progress */}
+      <section className={styles.progressCard}>
+        <div className={styles.progressHeader}>
+          <div>
+            <h2>Your daily progress</h2>
+            <p>
+              {completedTasks} of {totalTasks} tasks completed
+            </p>
+          </div>
+
+          <span className={styles.progressPercentage}>
+            {progress}%
+          </span>
+        </div>
+
+        <div className={styles.progressTrack}>
+          <div
+            className={styles.progressFill}
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </section>
+
+      {/* Daily task categories */}
+      <section className={styles.categoriesSection}>
+        {categories.map((category) => {
+          const CategoryIcon = category.icon;
+
+          const categoryTasks = visibleTasks 
+            .filter((task) => task.category === category.name)
+            .sort((a, b) => {
+              return (a.time || "").localeCompare(b.time || "");
+            });
+
+          return (
+            <section
+              key={category.name}
+              className={`${styles.categorySection} ${
+              styles[category.name.toLowerCase()]
+             }`}
+            >
+              <div className={styles.categoryHeader}>
+                <div className={styles.categoryIcon}>
+                  <CategoryIcon size={22} />
+                </div>
+
+                <div>
+                  <h2>{category.name}</h2>
+                  <p>{category.description}</p>
+                </div>
+              </div>
+
+              {categoryTasks.length > 0 ? (
+                <div className={styles.taskList}>
+                  {categoryTasks.map((task) => (
+                    <div
+                      key={task.id}
+                      className={`${styles.task} ${
+                        task.done ? styles.completed : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        className={styles.checkButton}
+                        onClick={() => toggleTask(task.id)}
+                        aria-label={
+                          task.done
+                            ? `Mark ${task.title} as incomplete`
+                            : `Mark ${task.title} as complete`
+                        }
+                        aria-pressed={task.done}
+                      >
+                        {task.done && <Check size={16} />}
+                      </button>
+
+                      <div className={styles.taskInfo}>
+                        <h3>{task.title}</h3>
+
+                        {task.essential && (
+                          <span className={styles.essentialLabel}>
+                            Essential
+                          </span>
+                        )}
+                      </div>
+
+                      {task.time && (
+                        <span className={styles.taskTime}>
+                          {formatTaskTime(task.time)}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.emptyCategory}>
+                  No tasks in this category yet.
+                </p>
+              )}
+            </section>
+          );
+        })}
+      </section>
+
+      {/* Gentle reminder */}
+      <section className={styles.reminderCard}>
+  <div className={styles.reminderHeader}>
+    <div className={styles.reminderTitle}>
+      <div className={styles.reminderIcon}>
+        <Leaf size={21} />
+      </div>
+      <h2>A gentle reminder</h2>
+    </div>
+  </div>
+
+  <div className={styles.reminderText}>
+    <p>You don't have to do everything perfectly.</p>
+    <p>Take your day one step at a time.</p>
+  </div>
+</section>
+    </main>
+  );
+}

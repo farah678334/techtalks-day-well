@@ -1,0 +1,451 @@
+/* Main page */
+.dailyPlan {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 45px 35px 60px;
+  color: #1B5E3F;
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  position: relative;
+  overflow: hidden;
+  background: #1B5E3F;
+  border-radius: 26px;
+  padding: 35px 38px;
+  margin-bottom: 32px;
+  color: #FFFFFF;
+}
+
+.header::after {
+  content: "";
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: rgba(255, 159, 67, 0.18);
+  right: -45px;
+  top: -55px;
+}
+
+.eyebrow {
+  color: #FFB66F;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin: 0 0 18px;
+}
+
+.header h1 {
+  font-size: 38px;
+  font-weight: 800;
+  margin: 0 0 10px;
+  color: #FFFFFF;
+  position: relative;
+  z-index: 1;
+}
+
+.headerSentence {
+  font-size: 18px;
+  font-weight: 600;
+  color: #FFB66F;
+  margin: 0 0 10px;
+  line-height: 1.6;
+}
+
+.date {
+  font-size: 13px;
+  color: #E1EBDD;
+  margin: 0;
+}
+
+/* Progress card */
+.progressCard {
+  background: #E9F2D3;
+  border: 1px solid #D8E7BE;
+  border-radius: 22px;
+  padding: 25px 28px;
+  margin-bottom: 38px;
+}
+
+.progressHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.progressHeader h2 {
+  font-size: 18px;
+  margin: 0 0 7px;
+  color: #1B5E3F;
+}
+
+.progressHeader p {
+  font-size: 13px;
+  color: #71816F;
+  margin: 0;
+}
+
+.progressPercentage {
+  font-size: 25px;
+  font-weight: 750;
+  color: #1B5E3F;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: #1B5E3F;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+/* Categories */
+.categoriesSection {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.categorySection {
+  background: #FFFFFF;
+  border: 1px solid #E8EDE5;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 4px 18px rgba(27, 94, 63, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+/* Nutrition - soft green */
+.nutrition {
+  background: #F8FAF5;
+  border: 2px solid #9BC66B;
+}
+
+/* Movement - warm orange */
+.movement {
+  background: #FFFAF3;
+  border: 2px solid #FF9F43;
+}
+
+/* Rest - soft blue */
+.rest {
+  background: #F2F8FC;
+  border: 2px solid #9AD1F5;
+}
+
+/* Personal - soft lavender */
+.personal {
+  background: #F5F0FA;
+  border: 2px solid #B99AD9;
+}
+
+.categorySection:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(27, 94, 63, 0.08);
+}
+
+.categoryHeader {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.categoryIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: #E9F2D3;
+  color: #1B5E3F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.categoryHeader h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1B5E3F;
+  margin: 0 0 5px;
+}
+
+.categoryHeader p {
+  font-size: 13px;
+  color: #899588;
+  margin: 0;
+}
+
+/* Task list */
+.taskList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #F8FAF5;
+  border: 1px solid #EEF1E9;
+  border-radius: 15px;
+  padding: 15px 16px;
+  transition: background 0.2s ease;
+}
+
+.task:hover {
+  background: #F1F5EA;
+}
+
+.checkButton {
+  width: 25px;
+  height: 25px;
+  border: 2px solid #A8B9A0;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.completed .checkButton {
+  background: #1B5E3F;
+  border-color: #1B5E3F;
+}
+
+.taskInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.taskInfo h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #294D38;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.completed .taskInfo h3 {
+  color: #899588;
+  text-decoration: line-through;
+}
+
+.essentialLabel {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #B85C12;
+  background: #FFF0DF;
+  border: 1px solid #FFD6AD;
+  padding: 4px 9px;
+  border-radius: 20px;
+  margin-top: 6px;
+}
+.taskTime {
+  font-size: 12px;
+  font-weight: 600;
+  color: #71816F;
+  white-space: nowrap;
+}
+
+.emptyCategory {
+  font-size: 13px;
+  color: #899588;
+  background: #F8FAF5;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0;
+}
+
+/* Gentle reminder */
+.reminderCard {
+  position: relative;
+  width: 100%;
+  max-width: 850px;
+  height: auto;
+  min-height: unset;
+  margin: 35px auto 0;
+  padding: 22px 24px;
+  background: #FFF0DF;
+  border: 1px solid #F5C28F;
+  border-radius: 20px;
+  box-sizing: border-box;
+}
+
+.reminderCircle {
+display: none;
+}
+
+.reminderContent {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.reminderIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #1B5E3F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reminderCard h2 {
+  color: #1B5E3F;
+}
+
+.reminderCard p {
+  color: #1B5E3F;
+}
+.reminderCard > * {
+  position: relative;
+  z-index: 1;
+}
+
+.reminderIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: #1B5E3F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reminderCard h2 {
+  color: #1B5E3F;
+}
+
+.reminderCard p {
+  color: #1B5E3F;
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .dailyPlan {
+    padding: 35px 22px 45px;
+  }
+
+  .header {
+    padding: 30px 25px;
+  }
+
+  .header h1 {
+    font-size: 30px;
+  }
+  .categorySection {
+    padding: 20px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .dailyPlan {
+    padding: 28px 15px 40px;
+  }
+
+  .header {
+    padding: 30px 25px;
+  }
+
+  .header h1 {
+    font-size: 27px;
+  }
+
+  .headerSentence {
+    font-size: 14px;
+  }
+
+  .progressCard {
+    padding: 20px;
+  }
+
+  .progressHeader h2 {
+    font-size: 16px;
+  }
+
+  .categorySection {
+    padding: 17px 14px;
+  }
+
+  .categoryHeader {
+    gap: 11px;
+  }
+
+  .categoryIcon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .task {
+    gap: 10px;
+    padding: 13px 10px;
+  }
+
+  .taskInfo h3 {
+    font-size: 13px;
+  }
+
+  .taskTime {
+    font-size: 11px;
+  }
+
+  .reminderCard {
+    padding: 17px;
+    gap: 12px;
+  }
+}
+.lightDayBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+  padding: 8px 13px;
+  border-radius: 20px;
+  background: #FFF0DF;
+  color: #B85C12;
+  font-size: 12px;
+  font-weight: 700;
+}
+.reminderText {
+  position: relative;
+}
+
+.reminderText p {
+  color: #1B5E3F;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 0 5px;
+}
+
+.reminderText::before {
+  content: "";
+  display: block;
+  width: 55px;
+  height: 3px;
+  background: #F5C28F;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}

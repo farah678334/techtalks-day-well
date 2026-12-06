@@ -3,11 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import GoogleMark from "../../components/auth/GoogleMark";
+import { createClient } from "../../lib/supabase/client";
 import styles from "./Signup.module.css";
-
-const CODE_LENGTH = 6;
-const DEMO_VERIFICATION_CODE = "123456";
-const RESEND_DELAY_SECONDS = 30;
 
 function StepHeading({ title, description, onBack }) {
   return (
@@ -106,125 +103,6 @@ function EmailStep({
   );
 }
 
-function VerificationStep({
-  email,
-  verificationCode,
-  codeError,
-  codeInputsRef,
-  resendCountdown,
-  resendMessage,
-  onBack,
-  onChangeEmail,
-  onCodeChange,
-  onCodeKeyDown,
-  onCodePaste,
-  onResend,
-  onSubmit,
-}) {
-  const minutes = String(Math.floor(resendCountdown / 60)).padStart(2, "0");
-  const seconds = String(resendCountdown % 60).padStart(2, "0");
-
-  return (
-    <>
-      <StepHeading
-        title="Verify your email"
-        description={
-          <>
-            Enter the temporary verification code for <strong>{email}</strong>{" "}
-            below to continue.
-          </>
-        }
-        onBack={onBack}
-      />
-
-      <form className={styles.form} noValidate onSubmit={onSubmit}>
-        <fieldset
-          className={styles.codeFieldset}
-          aria-describedby="demo-code-instructions"
-        >
-          <legend className={styles.codeLegend}>
-            6-digit verification code
-          </legend>
-          <div className={styles.codeInputs}>
-            {verificationCode.map((digit, index) => (
-              <input
-                aria-label={`Digit ${index + 1} of ${CODE_LENGTH}`}
-                aria-describedby={codeError ? "verification-code-error" : undefined}
-                aria-invalid={Boolean(codeError)}
-                autoComplete={index === 0 ? "one-time-code" : "off"}
-                className={
-                  codeError
-                    ? `${styles.codeInput} ${styles.inputInvalid}`
-                    : styles.codeInput
-                }
-                inputMode="numeric"
-                key={index}
-                maxLength={CODE_LENGTH}
-                onChange={(event) => onCodeChange(index, event.target.value)}
-                onKeyDown={(event) => onCodeKeyDown(index, event)}
-                onPaste={(event) => onCodePaste(event)}
-                pattern="[0-9]*"
-                ref={(element) => {
-                  codeInputsRef.current[index] = element;
-                }}
-                type="text"
-                value={digit}
-              />
-            ))}
-          </div>
-          {codeError && (
-            <p
-              className={styles.fieldError}
-              id="verification-code-error"
-              role="alert"
-            >
-              {codeError}
-            </p>
-          )}
-        </fieldset>
-
-        <p className={styles.demoNotice} id="demo-code-instructions">
-          Frontend demo only: no email has been sent. Use code{" "}
-          <strong>{DEMO_VERIFICATION_CODE}</strong> to continue.
-        </p>
-
-        <button className={styles.submitButton} type="submit">
-          Verify email
-        </button>
-      </form>
-
-      <div className={styles.resendRow}>
-        <span className={styles.resendCountdown}>
-          {resendCountdown > 0
-            ? `Resend available in ${minutes}:${seconds}`
-            : "Didn’t get a code?"}
-        </span>
-        <button
-          className={styles.textLink}
-          type="button"
-          disabled={resendCountdown > 0}
-          onClick={onResend}
-        >
-          Resend code
-        </button>
-      </div>
-
-      {resendMessage && (
-        <p className={styles.demoMessage} role="status">
-          {resendMessage}
-        </p>
-      )}
-
-      <p className={styles.changeEmail}>
-        Wrong address?{" "}
-        <button className={styles.textLink} type="button" onClick={onChangeEmail}>
-          Change email
-        </button>
-      </p>
-    </>
-  );
-}
-
 function PasswordStep({
   password,
   confirmPassword,
@@ -233,6 +111,8 @@ function PasswordStep({
   passwordError,
   confirmError,
   completionMessage,
+  completionError,
+  isSubmitting,
   passwordInputRef,
   confirmPasswordInputRef,
   onBack,
@@ -261,7 +141,12 @@ function PasswordStep({
         onBack={onBack}
       />
 
-      <form className={styles.form} noValidate onSubmit={onSubmit}>
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={onSubmit}
+        aria-busy={isSubmitting}
+      >
         <div className={styles.field}>
           <label className={styles.label} htmlFor="signup-password">
             Password
@@ -368,12 +253,19 @@ function PasswordStep({
           )}
         </div>
 
-        <button className={styles.submitButton} type="submit">
-          Create account
+        <button
+          className={styles.submitButton}
+          type="submit"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Creating account…" : "Create account"}
         </button>
 
         {completionMessage && (
-          <p className={styles.demoMessage} role="status">
+          <p
+            className={styles.demoMessage}
+            role={completionError ? "alert" : "status"}
+          >
             {completionMessage}
           </p>
         )}
@@ -387,12 +279,6 @@ export default function SignupForm() {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [feedback, setFeedback] = useState("");
-  const [verificationCode, setVerificationCode] = useState(
-    () => Array(CODE_LENGTH).fill("")
-  );
-  const [codeError, setCodeError] = useState("");
-  const [resendCountdown, setResendCountdown] = useState(0);
-  const [resendMessage, setResendMessage] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -400,29 +286,16 @@ export default function SignupForm() {
   const [passwordError, setPasswordError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [completionMessage, setCompletionMessage] = useState("");
-  const codeInputsRef = useRef([]);
+  const [completionError, setCompletionError] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const passwordInputRef = useRef(null);
   const confirmPasswordInputRef = useRef(null);
 
   useEffect(() => {
-    if (step === "verify") {
-      codeInputsRef.current[0]?.focus();
-    } else if (step === "password") {
+    if (step === "password") {
       passwordInputRef.current?.focus();
     }
   }, [step]);
-
-  useEffect(() => {
-    if (step !== "verify" || resendCountdown === 0) {
-      return undefined;
-    }
-
-    const timer = window.setTimeout(() => {
-      setResendCountdown((current) => Math.max(current - 1, 0));
-    }, 1000);
-
-    return () => window.clearTimeout(timer);
-  }, [step, resendCountdown]);
 
   function handleGoogleSignUp() {
     setFeedback("Google sign-up isn’t connected in this frontend-only demo.");
@@ -454,120 +327,7 @@ export default function SignupForm() {
     setEmail(normalizedEmail);
     setEmailError("");
     setFeedback("");
-    setVerificationCode(Array(CODE_LENGTH).fill(""));
-    setCodeError("");
-    setResendMessage("");
-    setResendCountdown(RESEND_DELAY_SECONDS);
-    setStep("verify");
-  }
-
-  function handleCodeChange(index, value) {
-    const digits = value.replace(/\D/g, "").slice(0, CODE_LENGTH - index);
-    const updatedCode = [...verificationCode];
-
-    if (!digits) {
-      updatedCode[index] = "";
-      setVerificationCode(updatedCode);
-      setCodeError("");
-      return;
-    }
-
-    digits.split("").forEach((digit, offset) => {
-      updatedCode[index + offset] = digit;
-    });
-
-    setVerificationCode(updatedCode);
-    setCodeError("");
-    codeInputsRef.current[
-      Math.min(index + digits.length, CODE_LENGTH - 1)
-    ]?.focus();
-  }
-
-  function handleCodeKeyDown(index, event) {
-    if (event.key === "ArrowLeft" && index > 0) {
-      event.preventDefault();
-      codeInputsRef.current[index - 1]?.focus();
-      return;
-    }
-
-    if (event.key === "ArrowRight" && index < CODE_LENGTH - 1) {
-      event.preventDefault();
-      codeInputsRef.current[index + 1]?.focus();
-      return;
-    }
-
-    if (
-      event.key === "Backspace" &&
-      !verificationCode[index] &&
-      index > 0
-    ) {
-      event.preventDefault();
-      const updatedCode = [...verificationCode];
-      updatedCode[index - 1] = "";
-      setVerificationCode(updatedCode);
-      setCodeError("");
-      codeInputsRef.current[index - 1]?.focus();
-    }
-  }
-
-  function handleCodePaste(event) {
-    const pastedDigits = event.clipboardData
-      .getData("text")
-      .replace(/\D/g, "");
-
-    if (pastedDigits.length < CODE_LENGTH) {
-      return;
-    }
-
-    event.preventDefault();
-    setVerificationCode(pastedDigits.slice(0, CODE_LENGTH).split(""));
-    setCodeError("");
-    codeInputsRef.current[CODE_LENGTH - 1]?.focus();
-  }
-
-  function handleVerificationSubmit(event) {
-    event.preventDefault();
-    const enteredCode = verificationCode.join("");
-
-    if (enteredCode.length !== CODE_LENGTH) {
-      setCodeError("Enter all six digits.");
-      codeInputsRef.current[verificationCode.findIndex((digit) => !digit)]?.focus();
-      return;
-    }
-
-    if (enteredCode !== DEMO_VERIFICATION_CODE) {
-      setCodeError("That code doesn’t match the demo code. Try 123456.");
-      codeInputsRef.current[0]?.focus();
-      return;
-    }
-
-    setCodeError("");
-    setPasswordError("");
-    setConfirmError("");
-    setCompletionMessage("");
     setStep("password");
-  }
-
-  function handleChangeEmail() {
-    setEmailError("");
-    setFeedback("");
-    setCodeError("");
-    setResendMessage("");
-    setStep("email");
-  }
-
-  function handleResendCode() {
-    if (resendCountdown > 0) {
-      return;
-    }
-
-    setVerificationCode(Array(CODE_LENGTH).fill(""));
-    setCodeError("");
-    setResendCountdown(RESEND_DELAY_SECONDS);
-    setResendMessage(
-      "No email was sent. The frontend demo code is still 123456."
-    );
-    codeInputsRef.current[0]?.focus();
   }
 
   function handlePasswordChange(event) {
@@ -575,15 +335,17 @@ export default function SignupForm() {
     setPasswordError("");
     setConfirmError("");
     setCompletionMessage("");
+    setCompletionError(false);
   }
 
   function handleConfirmPasswordChange(event) {
     setConfirmPassword(event.target.value);
     setConfirmError("");
     setCompletionMessage("");
+    setCompletionError(false);
   }
 
-  function handleCreateAccount(event) {
+  async function handleCreateAccount(event) {
     event.preventDefault();
     const meetsRequirements =
       password.length >= 8 &&
@@ -611,16 +373,64 @@ export default function SignupForm() {
 
     setPasswordError("");
     setConfirmError("");
-    setCompletionMessage(
-      "Frontend demo only"
-    );
+    setCompletionMessage("");
+    setCompletionError(false);
+    setIsSubmitting(true);
+
+    try {
+      const { data, error } = await createClient().auth.signUp({
+        email,
+        password,
+      });
+
+      if (error) {
+        const alreadyRegistered =
+          error.code === "user_already_exists" ||
+          /already registered|already exists/i.test(error.message ?? "");
+        setCompletionMessage(
+          alreadyRegistered
+            ? "An account with this email already exists. Sign in instead."
+            : error.message || "Unable to create your account. Please try again."
+        );
+        setCompletionError(true);
+        return;
+      }
+
+      if (data.user?.identities?.length === 0) {
+        setCompletionMessage(
+          "An account with this email already exists. Sign in instead."
+        );
+        setCompletionError(true);
+      } else if (data.session) {
+        setCompletionMessage("Your account is ready. You’re signed in.");
+      } else if (data.user) {
+        setCompletionMessage(
+          "Check your email to confirm your account before signing in."
+        );
+      } else {
+        setCompletionMessage(
+          "Unable to create your account. Please try again."
+        );
+        setCompletionError(true);
+      }
+    } catch (error) {
+      setCompletionMessage(
+        error instanceof Error
+          ? error.message || "Unable to create your account. Please try again."
+          : "Unable to create your account. Please try again."
+      );
+      setCompletionError(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
-  function handleBackToVerification() {
+  function handleBackToEmail() {
     setPasswordError("");
     setConfirmError("");
     setCompletionMessage("");
-    setStep("verify");
+    setCompletionError(false);
+    setStep("email");
   }
 
   return (
@@ -637,24 +447,6 @@ export default function SignupForm() {
           />
         )}
 
-        {step === "verify" && (
-          <VerificationStep
-            email={email}
-            verificationCode={verificationCode}
-            codeError={codeError}
-            codeInputsRef={codeInputsRef}
-            resendCountdown={resendCountdown}
-            resendMessage={resendMessage}
-            onBack={handleChangeEmail}
-            onChangeEmail={handleChangeEmail}
-            onCodeChange={handleCodeChange}
-            onCodeKeyDown={handleCodeKeyDown}
-            onCodePaste={handleCodePaste}
-            onResend={handleResendCode}
-            onSubmit={handleVerificationSubmit}
-          />
-        )}
-
         {step === "password" && (
           <PasswordStep
             password={password}
@@ -664,9 +456,11 @@ export default function SignupForm() {
             passwordError={passwordError}
             confirmError={confirmError}
             completionMessage={completionMessage}
+            completionError={completionError}
+            isSubmitting={isSubmitting}
             passwordInputRef={passwordInputRef}
             confirmPasswordInputRef={confirmPasswordInputRef}
-            onBack={handleBackToVerification}
+            onBack={handleBackToEmail}
             onPasswordChange={handlePasswordChange}
             onConfirmPasswordChange={handleConfirmPasswordChange}
             onTogglePassword={() => setShowPassword((show) => !show)}

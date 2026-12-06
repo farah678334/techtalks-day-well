@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
+import { createClient } from "../../lib/supabase/client";
 import styles from "../signup/Signup.module.css";
 
 export default function ForgotPasswordForm() {
@@ -15,7 +16,9 @@ export default function ForgotPasswordForm() {
 function ResetPasswordFields({ initialEmail }) {
   const [email, setEmail] = useState(initialEmail);
   const [emailError, setEmailError] = useState("");
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [status, setStatus] = useState("");
+  const [statusType, setStatusType] = useState("status");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const emailInputRef = useRef(null);
 
   const signInHref = email.trim()
@@ -25,10 +28,11 @@ function ResetPasswordFields({ initialEmail }) {
   function handleEmailChange(event) {
     setEmail(event.target.value);
     setEmailError("");
-    setIsSubmitted(false);
+    setStatus("");
+    setStatusType("status");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const normalizedEmail = email.trim();
 
@@ -46,7 +50,50 @@ function ResetPasswordFields({ initialEmail }) {
 
     setEmail(normalizedEmail);
     setEmailError("");
-    setIsSubmitted(true);
+    setStatus("");
+    setStatusType("status");
+    setIsSubmitting(true);
+
+    try {
+      const redirectTo =
+        process.env.NEXT_PUBLIC_AUTH_REDIRECT_URL ||
+        (process.env.NEXT_PUBLIC_SITE_URL
+          ? new URL(
+              "/forgot-password",
+              process.env.NEXT_PUBLIC_SITE_URL
+            ).toString()
+          : undefined);
+      const options = redirectTo ? { redirectTo } : undefined;
+      const { error } = await createClient().auth.resetPasswordForEmail(
+        normalizedEmail,
+        options
+      );
+
+      if (error) {
+        setStatus(
+          error.message
+            ? `Unable to send reset instructions: ${error.message}`
+            : "Unable to send reset instructions. Please try again."
+        );
+        setStatusType("error");
+        return;
+      }
+
+      setStatus(
+        "If an account exists with this email, you’ll receive instructions to reset your password."
+      );
+    } catch (error) {
+      setStatus(
+        error instanceof Error
+          ? error.message
+            ? `Unable to send reset instructions: ${error.message}`
+            : "Unable to send reset instructions. Please try again."
+          : "Unable to send reset instructions. Please try again."
+      );
+      setStatusType("error");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -61,7 +108,12 @@ function ResetPasswordFields({ initialEmail }) {
         </p>
       </header>
 
-      <form className={styles.form} noValidate onSubmit={handleSubmit}>
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={handleSubmit}
+        aria-busy={isSubmitting}
+      >
         <div className={styles.field}>
           <label className={styles.label} htmlFor="reset-email">
             Email address
@@ -92,23 +144,21 @@ function ResetPasswordFields({ initialEmail }) {
           )}
         </div>
 
-        <button className={styles.submitButton} type="submit">
-          Continue
+        <button
+          className={styles.submitButton}
+          type="submit"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Sending…" : "Continue"}
         </button>
       </form>
 
-      {isSubmitted && (
+      {status && (
         <div
           className={`${styles.demoNotice} ${styles.resetConfirmation}`}
-          role="status"
+          role={statusType === "error" ? "alert" : "status"}
         >
-          <p>
-            If an account exists with this email, you’ll receive instructions to
-            reset your password.
-          </p>
-          <p className={styles.demoMessage}>
-            Frontend-only simulation: no email was sent.
-          </p>
+          <p>{status}</p>
         </div>
       )}
 

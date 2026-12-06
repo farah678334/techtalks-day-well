@@ -49,7 +49,7 @@ export default function Hero() {
           <p className={styles.description}>
             Bring together the lifestyle routines and personal notes in one calm, organized space—making it easier to see your days clearly and move at your own pace. 
           </p>
-          <Link className={styles.cta} href="#signup">
+          <Link className={styles.cta} href="/signup">
             Start Your Journey
           </Link>
         </div>

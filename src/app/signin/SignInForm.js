@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import GoogleMark from "../../components/auth/GoogleMark";
+import { createClient } from "../../lib/supabase/client";
 import styles from "../signup/Signup.module.css";
 
 export default function SignInForm() {
@@ -20,19 +21,10 @@ function SignInFields({ initialEmail }) {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [status, setStatus] = useState("");
+  const [statusType, setStatusType] = useState("status");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const emailInputRef = useRef(null);
   const passwordInputRef = useRef(null);
-  const submissionTimerRef = useRef(null);
-
-  useEffect(
-    () => () => {
-      if (submissionTimerRef.current) {
-        window.clearTimeout(submissionTimerRef.current);
-      }
-    },
-    []
-  );
 
   const forgotPasswordHref = email.trim()
     ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
@@ -42,19 +34,22 @@ function SignInFields({ initialEmail }) {
     setEmail(event.target.value);
     setEmailError("");
     setStatus("");
+    setStatusType("status");
   }
 
   function handlePasswordChange(event) {
     setPassword(event.target.value);
     setPasswordError("");
     setStatus("");
+    setStatusType("status");
   }
 
   function handleGoogleSignIn() {
     setStatus("Google sign-in isn’t connected in this frontend-only demo.");
+    setStatusType("status");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const normalizedEmail = email.trim();
 
@@ -80,13 +75,52 @@ function SignInFields({ initialEmail }) {
     setEmailError("");
     setPasswordError("");
     setStatus("");
+    setStatusType("status");
     setIsSubmitting(true);
-    submissionTimerRef.current = window.setTimeout(() => {
-      setIsSubmitting(false);
+
+    try {
+      const { data, error } = await createClient().auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+
+      if (error) {
+        const message = error.message ?? "";
+        if (
+          error.code === "email_not_confirmed" ||
+          /email not confirmed/i.test(message)
+        ) {
+          setStatus("Please confirm your email before signing in. Check your inbox.");
+        } else if (
+          error.code === "invalid_credentials" ||
+          /invalid login credentials|invalid credentials/i.test(message)
+        ) {
+          setStatus("The email or password is incorrect.");
+        } else {
+          setStatus(message || "Unable to sign in. Please try again.");
+        }
+        setStatusType("error");
+        return;
+      }
+
+      if (!data.session) {
+        setStatus("No active session was returned. Please try signing in again.");
+        setStatusType("error");
+        return;
+      }
+
+      setStatus("You’re signed in.");
+      setStatusType("status");
+    } catch (error) {
       setStatus(
-        "Frontend-only demo: authentication isn’t connected. No account was signed in."
+        error instanceof Error
+          ? error.message || "Unable to sign in. Please try again."
+          : "Unable to sign in. Please try again."
       );
-    }, 850);
+      setStatusType("error");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -110,7 +144,10 @@ function SignInFields({ initialEmail }) {
       </button>
 
       {status && (
-        <p className={styles.demoMessage} role="status">
+        <p
+          className={styles.demoMessage}
+          role={statusType === "error" ? "alert" : "status"}
+        >
           {status}
         </p>
       )}

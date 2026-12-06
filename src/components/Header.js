@@ -84,10 +84,10 @@ export default function Header() {
         </nav>
 
         <div className={styles.actions}>
-          <Link className={styles.loginLink} href="#login">
+          <Link className={styles.loginLink} href="/signin">
             Login
           </Link>
-          <Link className={styles.signupLink} href="#signup">
+          <Link className={styles.signupLink} href="/signup">
             Sign Up
           </Link>
         </div>
@@ -130,14 +130,14 @@ export default function Header() {
           <div className={styles.mobileActions}>
             <Link
               className={styles.mobileLogin}
-              href="#login"
+              href="/signin"
               onClick={closeMenu}
             >
               Login
             </Link>
             <Link
               className={styles.mobileSignup}
-              href="#signup"
+              href="/signup"
               onClick={closeMenu}
             >
               Sign Up

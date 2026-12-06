@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import GoogleMark from "../../components/auth/GoogleMark";
 import { createClient } from "../../lib/supabase/client";
+import { getUserConditions } from "../../services/conditions";
 import styles from "../signup/Signup.module.css";
 
 export default function SignInForm() {
@@ -15,6 +16,7 @@ export default function SignInForm() {
 }
 
 function SignInFields({ initialEmail }) {
+  const router = useRouter();
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -109,8 +111,23 @@ function SignInFields({ initialEmail }) {
         return;
       }
 
-      setStatus("You’re signed in.");
-      setStatusType("status");
+      let selectedConditions;
+      try {
+        selectedConditions = await getUserConditions();
+      } catch (error) {
+        setStatus(
+          error instanceof Error
+            ? `You’re signed in, but your health conditions couldn’t be loaded: ${error.message}`
+            : "You’re signed in, but your health conditions couldn’t be loaded."
+        );
+        setStatusType("error");
+        return;
+      }
+
+      router.replace(
+        selectedConditions.length === 0 ? "/health-conditions" : "/dashboard"
+      );
+      router.refresh();
     } catch (error) {
       setStatus(
         error instanceof Error

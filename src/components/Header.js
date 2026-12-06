@@ -2,39 +2,246 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import styles from "./Header.module.css";
 
 const navigation = [
   { label: "Home", href: "/" },
-  { label: "Who It’s For", href: "#who-its-for" },
-  { label: "Features", href: "#features" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Who It’s For", href: "/#who-its-for" },
+  { label: "Features", href: "/#features" },
+  { label: "FAQ", href: "/#faq" },
 ];
+
+const profileItems = [
+  { label: "Reminders", href: "/reminders", icon: "reminders" },
+  { label: "Add a Goal", href: "/goals/new", icon: "goal" },
+  { label: "Community Notes", href: "/community-notes", icon: "community" },
+  { label: "FAQs & Tips", href: "/#faq", icon: "faq" },
+  { label: "Settings", href: "/settings", icon: "settings" },
+];
+
+function getUserName(user) {
+  const metadata = user.user_metadata ?? {};
+  const metadataName = [metadata.first_name, metadata.last_name]
+    .filter((part) => typeof part === "string" && part.trim())
+    .join(" ");
+
+  const name = [
+    metadataName,
+    metadata.full_name,
+    metadata.name,
+    user.email?.split("@")[0],
+  ].find((candidate) => typeof candidate === "string" && candidate.trim());
+
+  return name?.trim() ?? "";
+}
+
+function MenuIcon({ name }) {
+  const paths = {
+    reminders: (
+      <>
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4" />
+      </>
+    ),
+    goal: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="5" />
+        <circle cx="12" cy="12" r="1" />
+      </>
+    ),
+    community: (
+      <>
+        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-5.5A7.5 7.5 0 1 1 20 11.5Z" />
+        <path d="M8 11h.01M12 11h.01M16 11h.01" />
+      </>
+    ),
+    faq: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.6c-1.1 1.1-2 1.4-2 3" />
+        <path d="M12 17h.01" />
+      </>
+    ),
+    settings: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4L7.5 15a8 8 0 0 1 0-1.9L6.1 12l1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 1.9Z" />
+      </>
+    ),
+    logout: (
+      <>
+        <path d="M10 17l5-5-5-5" />
+        <path d="M15 12H3" />
+        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+      </>
+    ),
+  };
+
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.profileItemIcon}
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.7"
+      viewBox="0 0 24 24"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [account, setAccount] = useState(null);
+  const [logoutError, setLogoutError] = useState("");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const profileAreaRef = useRef(null);
+  const supabaseRef = useRef(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+    let requestId = 0;
+    const supabase = createClient();
+    supabaseRef.current = supabase;
+
+    async function updateAccount(user) {
+      if (!active) return;
+      const currentRequestId = ++requestId;
+
+      if (!user) {
+        setAccount(null);
+        setProfileMenuOpen(false);
+        return;
+      }
+
+      const fallbackName = getUserName(user);
+      setAccount({ email: user.email ?? "", name: fallbackName });
+
+      try {
+        const response = await fetch("/api/profile");
+        if (!response.ok) {
+          if (response.status !== 404) {
+            console.error("Could not load the signed-in user's profile.");
+          }
+          return;
+        }
+
+        const { data } = await response.json();
+        const profileName = [data.first_name, data.last_name]
+          .filter((part) => typeof part === "string" && part.trim())
+          .join(" ");
+
+        if (active && currentRequestId === requestId && profileName) {
+          setAccount({ email: data.email ?? user.email ?? "", name: profileName });
+        }
+      } catch (error) {
+        console.error("Could not load the signed-in user's profile.", error);
+      }
+    }
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      void updateAccount(session?.user ?? null);
+    });
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.error("Could not check the current sign-in state.", error);
+          return;
+        }
+        void updateAccount(data.session?.user ?? null);
+      })
+      .catch((error) => {
+        if (active) {
+          console.error("Could not check the current sign-in state.", error);
+        }
+      });
+
+    return () => {
+      active = false;
+      supabaseRef.current = null;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    function handlePointerDown(event) {
+      if (!profileAreaRef.current?.contains(event.target)) {
+        setProfileMenuOpen(false);
+      }
+    }
+
+    if (profileMenuOpen) {
+      document.addEventListener("pointerdown", handlePointerDown);
+    }
+
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [profileMenuOpen]);
 
   useEffect(() => {
     function handleEscape(event) {
       if (event.key === "Escape") {
         setMenuOpen(false);
+        setProfileMenuOpen(false);
       }
     }
 
-    if (menuOpen) {
+    if (menuOpen || profileMenuOpen) {
       document.addEventListener("keydown", handleEscape);
     }
 
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [menuOpen]);
+  }, [menuOpen, profileMenuOpen]);
 
   function closeMenu() {
     setMenuOpen(false);
+    setProfileMenuOpen(false);
+  }
+
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      const supabase = supabaseRef.current;
+      if (!supabase) {
+        throw new Error("The auth client is unavailable.");
+      }
+
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } catch (error) {
+      setLogoutError("We couldn’t log you out. Please try again.");
+      setIsLoggingOut(false);
+      console.error("Could not log out the current user.", error);
+      return;
+    }
+
+    closeMenu();
+    router.replace("/signin");
+    router.refresh();
   }
 
   function scrollToWhoItsFor(event) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      closeMenu();
+      return;
+    }
+
+    if (window.location.pathname !== "/") {
       closeMenu();
       return;
     }
@@ -75,7 +282,7 @@ export default function Header() {
               href={item.href}
               key={item.label}
               onClick={
-                item.href === "#who-its-for" ? scrollToWhoItsFor : undefined
+                item.label === "Who It’s For" ? scrollToWhoItsFor : undefined
               }
             >
               {item.label}
@@ -83,13 +290,96 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className={styles.actions}>
-          <Link className={styles.loginLink} href="/signin">
-            Login
-          </Link>
-          <Link className={styles.signupLink} href="/signup">
-            Sign Up
-          </Link>
+        <div
+          className={
+            account
+              ? `${styles.actions} ${styles.actionsAuthenticated}`
+              : styles.actions
+          }
+        >
+          {account ? (
+            <div className={styles.profileArea} ref={profileAreaRef}>
+              <button
+                className={styles.avatarButton}
+                type="button"
+                aria-label={`Open profile menu for ${
+                  account.name || account.email || "your account"
+                }`}
+                aria-expanded={profileMenuOpen}
+                aria-controls="profile-menu"
+                onClick={() => {
+                  setLogoutError("");
+                  setProfileMenuOpen((open) => !open);
+                }}
+              >
+                {account.name ? account.name.charAt(0).toUpperCase() : "?"}
+              </button>
+              {profileMenuOpen && (
+                <div className={styles.profileDropdown} id="profile-menu">
+                  <div className={styles.profileSummary}>
+                    <span className={styles.profileName}>
+                      {account.name || account.email}
+                    </span>
+                    {account.email && (
+                      <span className={styles.profileEmail}>{account.email}</span>
+                    )}
+                    <Link
+                      className={styles.profileConditionsLink}
+                      href="/health-conditions"
+                      onClick={closeMenu}
+                    >
+                      Manage health conditions
+                    </Link>
+                  </div>
+                  <nav aria-label="Account navigation">
+                    <ul className={styles.profileMenuList}>
+                      {profileItems.map((item) => (
+                        <li key={item.label}>
+                          <Link
+                            className={styles.profileMenuItem}
+                            href={item.href}
+                            onClick={closeMenu}
+                          >
+                            <MenuIcon name={item.icon} />
+                            <span>{item.label}</span>
+                          </Link>
+                        </li>
+                      ))}
+                      <li
+                        aria-hidden="true"
+                        className={styles.profileMenuDivider}
+                      />
+                      <li>
+                        <button
+                          className={`${styles.profileMenuItem} ${styles.logoutItem}`}
+                          type="button"
+                          disabled={isLoggingOut}
+                          onClick={handleLogout}
+                        >
+                          <MenuIcon name="logout" />
+                          <span>{isLoggingOut ? "Logging out…" : "Logout"}</span>
+                        </button>
+                      </li>
+                    </ul>
+                  </nav>
+                  {logoutError && (
+                    <p className={styles.logoutError} role="alert">
+                      {logoutError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <Link className={styles.loginLink} href="/signin">
+                Login
+              </Link>
+              <Link className={styles.signupLink} href="/signup">
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -119,7 +409,7 @@ export default function Header() {
               href={item.href}
               key={item.label}
               onClick={
-                item.href === "#who-its-for"
+                item.label === "Who It’s For"
                   ? scrollToWhoItsFor
                   : closeMenu
               }
@@ -127,22 +417,24 @@ export default function Header() {
               {item.label}
             </Link>
           ))}
-          <div className={styles.mobileActions}>
-            <Link
-              className={styles.mobileLogin}
-              href="/signin"
-              onClick={closeMenu}
-            >
-              Login
-            </Link>
-            <Link
-              className={styles.mobileSignup}
-              href="/signup"
-              onClick={closeMenu}
-            >
-              Sign Up
-            </Link>
-          </div>
+          {!account && (
+            <div className={styles.mobileActions}>
+              <Link
+                className={styles.mobileLogin}
+                href="/signin"
+                onClick={closeMenu}
+              >
+                Login
+              </Link>
+              <Link
+                className={styles.mobileSignup}
+                href="/signup"
+                onClick={closeMenu}
+              >
+                Sign Up
+              </Link>
+            </div>
+          )}
         </div>
       </nav>
     </header>

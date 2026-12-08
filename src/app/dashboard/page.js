@@ -14,7 +14,8 @@ import {
   MoonStar,
   CalendarDays,
 } from "lucide-react";
-import { tasksResponse, weeklyResponse } from "../../lib/supabase/fakeData";
+import { tasksResponse } from "../../lib/supabase/fakeData";
+import { getWeeklyProgress } from "../../services/progress";
 
 function formatTime(time) {
   const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(time);
@@ -93,11 +94,20 @@ useEffect(() => {
     })
   );
 }, []);
-  const weeklyData = weeklyResponse.data;
-const weeklyAverage = Math.round(
-  weeklyData.reduce((total, item) => total + item.progress, 0) /
-    weeklyData.length
-);
+   const [weeklyData, setWeeklyData] = useState([]);
+
+  useEffect(() => {
+    getWeeklyProgress()
+      .then(setWeeklyData)
+      .catch(() => setWeeklyData([]));
+  }, []);
+
+  const weeklyAverage = weeklyData.length
+    ? Math.round(
+        weeklyData.reduce((total, item) => total + item.progress, 0) /
+          weeklyData.length
+      )
+    : 0;
 
 
   const visibleTasks = lightDay

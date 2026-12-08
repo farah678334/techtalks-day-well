@@ -15,6 +15,7 @@ const updateSchema = z
     scheduled_time: z.string().regex(timeRegex, "Use HH:MM format").nullable().optional(),
     daily_target: z.number().positive().nullable().optional(),
     target_unit: z.string().trim().nullable().optional(),
+    is_essential: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, {
     message: "Send at least one field to update",

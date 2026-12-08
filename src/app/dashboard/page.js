@@ -1,5 +1,5 @@
 "use client";
-
+import { resetTasksForNewDay } from "../../lib/taskUtils";
 import { useState, useEffect } from "react";
 import styles from "./page.module.css";
 import {
@@ -49,14 +49,17 @@ const [lightDay, setLightDay] = useState(false);
   const savedTasks = localStorage.getItem("daywell-tasks");
   const savedLightDay = localStorage.getItem("daywell-light-day");
 
-if (savedLightDay !== null) {
-  setLightDay(JSON.parse(savedLightDay));
-}
+  if (savedLightDay !== null) {
+    setLightDay(JSON.parse(savedLightDay));
+  }
 
   if (savedTasks) {
+    // Reset task statuses if a new day has started.
     const parsedTasks = JSON.parse(savedTasks);
+    const tasksForToday = resetTasksForNewDay(parsedTasks);
 
-    const restoredTasks = parsedTasks.map((task) => ({
+    // Restore the icons for each task.
+    const restoredTasks = tasksForToday.map((task) => ({
       ...task,
       icon:
         task.category === "Personal" ? (

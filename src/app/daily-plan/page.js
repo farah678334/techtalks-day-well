@@ -1,6 +1,6 @@
 
 "use client";
-
+import { resetTasksForNewDay } from "../../lib/taskUtils";
 import { useEffect, useState } from "react";
 import {
   Utensils,
@@ -37,6 +37,14 @@ const categories = [
   },
 ];
 
+function resetTaskStatuses(tasks) {
+  return tasks.map((task) => ({
+    ...task,
+    done: false,
+    skipped: false,
+  }));
+}
+
 function formatTaskTime(time) {
   if (!time) return "";
 
@@ -68,33 +76,42 @@ export default function DailyPlanPage() {
   const [formattedDate, setFormattedDate] = useState("");
 
   // Load the same tasks used by the Dashboard.
-  useEffect(() => {
-    const savedTasks = localStorage.getItem("daywell-tasks");
+  // Load tasks and check whether a new day has started.
+useEffect(() => {
+  
 
-    const savedLightDay = localStorage.getItem("daywell-light-day");
+  const savedTasks = localStorage.getItem("daywell-tasks");
+  const savedLightDay = localStorage.getItem("daywell-light-day");
 
   if (savedLightDay !== null) {
     setLightDay(JSON.parse(savedLightDay));
   }
 
-    if (savedTasks) {
-      try {
-        setDailyTasks(JSON.parse(savedTasks));
-      } catch (error) {
-        console.error("Could not load saved tasks:", error);
-      }
+  let tasks;
+
+  if (savedTasks) {
+    try {
+      tasks = JSON.parse(savedTasks);
+    } catch (error) {
+      console.error("Could not load saved tasks:", error);
+      tasks = tasksResponse.data;
     }
+  } else {
+    tasks = tasksResponse.data;
+  }
 
-    setFormattedDate(
-      new Date().toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-      })
-    );
+  tasks = resetTasksForNewDay(tasks);
+  setDailyTasks(tasks);
+  setFormattedDate(
+    new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    })
+  );
 
-    setTasksLoaded(true);
-  }, []);
+  setTasksLoaded(true);
+}, []);
 
   // Save task changes using the Dashboard's storage key.
   useEffect(() => {
@@ -111,20 +128,43 @@ export default function DailyPlanPage() {
   ? dailyTasks.filter((task) => task.essential)
   : dailyTasks;
 
-const completedTasks = visibleTasks.filter((task) => task.done).length;
-const totalTasks = visibleTasks.length;
+const completedTasks = visibleTasks.filter(
+  (task) => task.done
+).length;
 
+const skippedTasks = visibleTasks.filter(
+  (task) => task.skipped
+).length;
+
+// Tasks that are not skipped.
+const totalTasks = visibleTasks.length - skippedTasks;
+
+// Calculate progress.
 const progress =
   totalTasks > 0
     ? Math.round((completedTasks / totalTasks) * 100)
     : 0;
+
+// Check if every visible task has been skipped.
+const allTasksSkipped =
+  visibleTasks.length > 0 && skippedTasks === visibleTasks.length;
 
   // Complete or uncomplete a task.
   const toggleTask = (taskId) => {
     setDailyTasks((previousTasks) =>
       previousTasks.map((task) =>
         task.id === taskId
-          ? { ...task, done: !task.done }
+          ? { ...task, done: !task.done, skipped: false }
+          : task
+      )
+    );
+  };
+    // Skip or un-skip a task.
+  const skipTask = (taskId) => {
+    setDailyTasks((previousTasks) =>
+      previousTasks.map((task) =>
+        task.id === taskId
+          ? { ...task, skipped: !task.skipped, done: false }
           : task
       )
     );
@@ -133,34 +173,64 @@ const progress =
   return (
     <main className={styles.dailyPlan}>
       {/* Page header */}
-      <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>DAYWELL</p>
+<header className={styles.header}>
+  <div className={styles.headerContent}>
+    <p className={styles.eyebrow}>DAYWELL</p>
 
-          <h1>My Daily Plan</h1>
+    <h1>Your Daily Plan</h1>
 
-          <p className={styles.headerSentence}>
-            Your day, your pace. Let's make today a little better.
-          </p>
+    <p className={styles.headerSentence}>
+      Your day, your pace. Let's make today a little better.
+    </p>
 
-          <p className={styles.date}>{formattedDate}</p>
-          {lightDay && (
-  <span className={styles.lightDayBadge}>
-    <Leaf size={14} />
-    Light Day Mode
-  </span>
-)}
-        </div>
-      </header>
+    <p className={styles.date}>{formattedDate}</p>
+
+    {lightDay && (
+      <span className={styles.lightDayBadge}>
+        <Leaf size={14} />
+        Light Day Mode
+      </span>
+    )}
+  </div>
+
+  {/* Decorative hills and leaf */}
+  <svg
+    viewBox="0 0 340 45"
+    className={styles.headerHills}
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <path
+      d="M0 28 Q70 2 145 27 T340 20 L340 45 L0 45Z"
+      fill="#397A50"
+    />
+    <path
+      d="M0 37 Q85 14 170 35 T340 30 L340 45 L0 45Z"
+      fill="#78A85D"
+    />
+    <path
+      d="M275 30 Q280 12 294 16 Q290 29 275 30Z"
+      fill="#B4CC83"
+    />
+    <path
+      d="M275 30 L291 18"
+      stroke="#1B5E3F"
+      strokeWidth="1.5"
+    />
+  </svg>
+</header>
 
       {/* Daily progress */}
       <section className={styles.progressCard}>
         <div className={styles.progressHeader}>
           <div>
             <h2>Your daily progress</h2>
-            <p>
-              {completedTasks} of {totalTasks} tasks completed
-            </p>
+              <p>
+                {allTasksSkipped
+                ? "All tasks skipped. A fresh start awaits tomorrow!"
+                : `${completedTasks} of ${totalTasks} tasks completed`}
+              </p>
+
           </div>
 
           <span className={styles.progressPercentage}>
@@ -206,51 +276,82 @@ const progress =
               </div>
 
               {categoryTasks.length > 0 ? (
-                <div className={styles.taskList}>
-                  {categoryTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className={`${styles.task} ${
-                        task.done ? styles.completed : ""
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        className={styles.checkButton}
-                        onClick={() => toggleTask(task.id)}
-                        aria-label={
-                          task.done
-                            ? `Mark ${task.title} as incomplete`
-                            : `Mark ${task.title} as complete`
-                        }
-                        aria-pressed={task.done}
-                      >
-                        {task.done && <Check size={16} />}
-                      </button>
+  <div className={styles.taskList}>
+    {categoryTasks.map((task) => (
+      <div
+        key={task.id}
+        className={`${styles.task} ${
+          task.done ? styles.completed : ""
+        } ${task.skipped ? styles.skipped : ""}`}
+      >
+        {/* Done checkbox */}
+        <button
+          type="button"
+          className={styles.checkButton}
+          onClick={() => toggleTask(task.id)}
+          aria-label={
+            task.done
+              ? `Mark ${task.title} as incomplete`
+              : `Mark ${task.title} as complete`
+          }
+          aria-pressed={task.done}
+        >
+          {task.done && <Check size={16} />}
+        </button>
 
-                      <div className={styles.taskInfo}>
-                        <h3>{task.title}</h3>
+        {/* Task information */}
+        <div className={styles.taskInfo}>
+          <h3>{task.title}</h3>
 
-                        {task.essential && (
-                          <span className={styles.essentialLabel}>
-                            Essential
-                          </span>
-                        )}
-                      </div>
+          {task.essential && (
+            <span className={styles.essentialLabel}>
+              Essential
+            </span>
+          )}
+        </div>
 
-                      {task.time && (
-                        <span className={styles.taskTime}>
-                          {formatTaskTime(task.time)}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className={styles.emptyCategory}>
-                  No tasks in this category yet.
-                </p>
-              )}
+        {/* Task time */}
+        {task.time && (
+          <span className={styles.taskTime}>
+            {formatTaskTime(task.time)}
+          </span>
+        )}
+
+        {/* Skipped status and Undo */}
+        {task.skipped && (
+          <>
+            <span className={styles.skippedLabel}>
+              Skipped
+            </span>
+
+            <button
+              type="button"
+              className={styles.skipButton}
+              onClick={() => skipTask(task.id)}
+            >
+              Undo
+            </button>
+          </>
+        )}
+
+        {/* Skip button for pending tasks */}
+        {!task.skipped && !task.done && (
+          <button
+            type="button"
+            className={styles.skipButton}
+            onClick={() => skipTask(task.id)}
+          >
+            Skip
+          </button>
+        )}
+      </div>
+    ))}
+  </div>
+) : (
+  <p className={styles.emptyCategory}>
+    No tasks in this category yet.
+  </p>
+)}
             </section>
           );
         })}

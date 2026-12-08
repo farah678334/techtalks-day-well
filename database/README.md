@@ -1,0 +1,66 @@
+# Day Well database
+
+These SQL scripts rebuild the whole Day Well database in a new, empty
+Supabase project. Run them in the Supabase **SQL Editor**, in this order:
+
+| Order | File | What it does |
+|---|---|---|
+| 1 | `01_tables.sql` | Creates the 11 tables with their keys and rules |
+| 2 | `02_rls_policies.sql` | Turns on Row Level Security and sets who can do what |
+| 3 | `03_profile_trigger.sql` | Creates a profile automatically when a user signs up |
+| 4 | `04_seed_conditions_symptoms.sql` | Adds the 19 conditions and 15 symptoms |
+
+To run one: open the SQL Editor, click **New query**, paste the file, click **Run**.
+Scripts 1 to 3 are for a **new empty** project. Running them again on an existing
+database fails with "already exists". Script 4 is safe to run twice.
+
+The scripts contain no passwords, keys or test users.
+
+## Tables
+
+| Table | Purpose |
+|---|---|
+| `profiles` | One row per user (first name, last name). Same id as the login. Created by the trigger. |
+| `conditions` | Shared list of 19 health conditions (read only) |
+| `symptoms` | Shared list of 15 symptoms (read only) |
+| `user_conditions` | The conditions a user picked |
+| `custom_conditions` | Conditions a user typed themselves (private) |
+| `instructions` | A user's routines. `instructions_type` is `schedule` or `tracker`. `is_essential` is used by Light Day Mode. |
+| `task_completions` | Done or Skipped for a scheduled instruction on a date (one per instruction per day) |
+| `tracker_logs` | Amounts recorded for tracker instructions |
+| `habit_logs` | One log per habit per day |
+| `daily_checkins` | One check-in per user per day. `energy_level` is 1 (Low), 2 (Okay) or 3 (Good). No mood. |
+| `symptom_logs` | A symptom added to a check-in. Owned through the check-in (no `user_id`). |
+
+## Privacy rules (RLS)
+
+- Logged-out visitors (`anon`) have no access to any table.
+- Logged-in users (`authenticated`) can only see and change their own rows.
+- `conditions` and `symptoms` can be read by logged-in users but not changed.
+- `task_completions`, `tracker_logs` and `symptom_logs` check ownership through
+  their parent row (the instruction or the check-in).
+
+## Behaviour to know about
+
+- Deleting an instruction also deletes its task completions and tracker logs.
+- Deleting a check-in also deletes its symptom logs.
+- The same symptom can be added to a check-in only once.
+- Sign up should send `first_name` and `last_name` in `options.data`. If it does
+  not, the profile names start empty and are edited with `PATCH /api/profile`.
+
+## Changes made after the first version
+
+These are already included in the scripts above. They are listed so the history
+is clear when you read the project:
+
+- Default `now()` on `profiles.created_at`.
+- `on delete cascade` on `task_completions` and `tracker_logs` (instruction id).
+- `instructions.is_essential` (boolean, default false) for Light Day Mode.
+- Energy limit 1 to 3 on `daily_checkins.energy_level`.
+- `on delete cascade` on `symptom_logs.checkin_id`.
+
+## Note
+
+The constraint on `daily_checkins.user_id` is named `daily_checkins_uder_id_fkey`
+(a typo from the first version). It works correctly, and the name is kept so the
+scripts match the live database.

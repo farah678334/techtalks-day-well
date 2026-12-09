@@ -5,15 +5,20 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
+  addCustomCondition,
   addUserCondition,
   getConditions,
+  getCustomConditions,
   getUserConditions,
+  removeCustomCondition,
   removeUserCondition,
 } from "@/services/conditions";
 import styles from "./page.module.css";
 
 function getErrorMessage(error) {
-  return error instanceof Error ? error.message : "Please try again.";
+  return error instanceof Error
+    ? error.message
+    : "Please try again.";
 }
 
 export default function HealthConditionsPage() {
@@ -21,13 +26,23 @@ export default function HealthConditionsPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const userId = user?.id;
   const [conditions, setConditions] = useState([]);
-  const [selectedIds, setSelectedIds] = useState(() => new Set());
-  const [pendingIds, setPendingIds] = useState(() => new Set());
+  const [selectedConditionIds, setSelectedConditionIds] = useState(
+    () => new Set()
+  );
+  const [customConditions, setCustomConditions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const pendingIdsRef = useRef(new Set());
+  const [customConditionName, setCustomConditionName] = useState("");
+  const [pendingConditionIds, setPendingConditionIds] = useState(
+    () => new Set()
+  );
+  const [pendingCustomIds, setPendingCustomIds] = useState(() => new Set());
+  const [isAddingCustom, setIsAddingCustom] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
+  const pendingConditionIdsRef = useRef(new Set());
+  const pendingCustomIdsRef = useRef(new Set());
+  const addingCustomRef = useRef(false);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -39,17 +54,21 @@ export default function HealthConditionsPage() {
     let active = true;
 
     async function loadConditions() {
-      setIsLoading(true);
-      setLoadError("");
-
       try {
-        const [available, selected] = await Promise.all([
-          getConditions(),
-          getUserConditions(),
-        ]);
+        const [availableConditions, selectedConditions, custom] =
+          await Promise.all([
+            getConditions(),
+            getUserConditions(),
+            getCustomConditions(),
+          ]);
+
         if (!active) return;
-        setConditions(available);
-        setSelectedIds(new Set(selected.map((condition) => condition.condition_id)));
+        setConditions(availableConditions);
+        setSelectedConditionIds(
+          new Set(selectedConditions.map((condition) => condition.condition_id))
+        );
+        setCustomConditions(custom);
+        setLoadError("");
       } catch (error) {
         if (active) {
           setLoadError(
@@ -66,28 +85,30 @@ export default function HealthConditionsPage() {
     return () => {
       active = false;
     };
-  }, [isAuthLoading, userId, router, loadAttempt]);
+  }, [isAuthLoading, userId, router, reloadCount]);
 
   async function handleConditionChange(condition, checked) {
-    if (pendingIdsRef.current.has(condition.id)) return;
+    const conditionId = condition.id;
+    if (pendingConditionIdsRef.current.has(conditionId)) return;
+    if (selectedConditionIds.has(conditionId) === checked) return;
 
-    pendingIdsRef.current.add(condition.id);
-    setPendingIds((current) => new Set(current).add(condition.id));
+    pendingConditionIdsRef.current.add(conditionId);
+    setPendingConditionIds((current) => new Set(current).add(conditionId));
     setActionError("");
 
     try {
-      const saved = checked
-        ? await addUserCondition(condition.id)
-        : await removeUserCondition(condition.id);
+      const savedCondition = checked
+        ? await addUserCondition(conditionId)
+        : await removeUserCondition(conditionId);
 
-      if (saved.condition_id !== condition.id) {
+      if (savedCondition.condition_id !== conditionId) {
         throw new Error("The saved condition did not match your selection.");
       }
 
-      setSelectedIds((current) => {
+      setSelectedConditionIds((current) => {
         const next = new Set(current);
-        if (checked) next.add(condition.id);
-        else next.delete(condition.id);
+        if (checked) next.add(conditionId);
+        else next.delete(conditionId);
         return next;
       });
     } catch (error) {
@@ -97,118 +118,257 @@ export default function HealthConditionsPage() {
         }. ${getErrorMessage(error)}`
       );
     } finally {
-      pendingIdsRef.current.delete(condition.id);
-      setPendingIds((current) => {
+      pendingConditionIdsRef.current.delete(conditionId);
+      setPendingConditionIds((current) => {
+        const next = new Set(current);
+        next.delete(conditionId);
+        return next;
+      });
+    }
+  }
+
+  async function handleAddCustomCondition(event) {
+    event.preventDefault();
+    const conditionName = customConditionName.trim();
+    if (!conditionName || addingCustomRef.current) return;
+
+    addingCustomRef.current = true;
+    setIsAddingCustom(true);
+    setActionError("");
+
+    try {
+      const savedCondition = await addCustomCondition(conditionName);
+      setCustomConditions((current) =>
+        [...current.filter((condition) => condition.id !== savedCondition.id), savedCondition]
+          .sort((first, second) =>
+            first.condition_name.localeCompare(second.condition_name)
+          )
+      );
+      setCustomConditionName("");
+    } catch (error) {
+      setActionError(
+        `The custom condition was not added. ${getErrorMessage(error)}`
+      );
+    } finally {
+      addingCustomRef.current = false;
+      setIsAddingCustom(false);
+    }
+  }
+
+  async function handleRemoveCustomCondition(condition) {
+    if (pendingCustomIdsRef.current.has(condition.id)) return;
+
+    pendingCustomIdsRef.current.add(condition.id);
+    setPendingCustomIds((current) => new Set(current).add(condition.id));
+    setActionError("");
+
+    try {
+      const removedCondition = await removeCustomCondition(condition.id);
+      if (removedCondition.id !== condition.id) {
+        throw new Error("The removed condition did not match your selection.");
+      }
+      setCustomConditions((current) =>
+        current.filter((item) => item.id !== condition.id)
+      );
+    } catch (error) {
+      setActionError(
+        `“${condition.condition_name}” was not removed. ${getErrorMessage(error)}`
+      );
+    } finally {
+      pendingCustomIdsRef.current.delete(condition.id);
+      setPendingCustomIds((current) => {
         const next = new Set(current);
         next.delete(condition.id);
         return next;
       });
     }
   }
-
   function retryLoad() {
     setIsLoading(true);
-    setLoadAttempt((current) => current + 1);
+    setLoadError("");
+    setReloadCount((current) => current + 1);
   }
 
   return (
-    <main className={styles.main} id="main-content">
-      <div className={styles.content}>
-        <header className={styles.pageIntro}>
-          
-          <h1 className={styles.heading}>Health Conditions</h1>
-          <p className={styles.introText}>
-            Select the conditions that are part of your health journey.
-          </p>
-        </header>
+    <>
+      <main className={styles.main} id="main-content">
+        <div className={styles.content}>
+          <header className={styles.pageIntro}>
+            
+            <h1 className={styles.heading}>Health Conditions</h1>
+            <p className={styles.introText}>
+              Select the conditions that are part of your health journey. 
+            </p>
+          </header>
 
-        {(loadError || actionError) && (
-          <div className={styles.errorNotice} role="alert">
-            <p>{loadError || actionError}</p>
-            {loadError && (
-              <button
-                className={styles.retryButton}
-                type="button"
-                onClick={retryLoad}
-                disabled={isLoading}
-              >
-                Try again
-              </button>
-            )}
-          </div>
-        )}
+          {(loadError || actionError) && (
+            <div className={styles.errorNotice} role="alert">
+              <p>{loadError || actionError}</p>
+              {loadError && (
+                <button
+                  className={styles.retryButton}
+                  type="button"
+                  onClick={retryLoad}
+                  disabled={isLoading}
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          )}
 
-        {isLoading ? (
-          <p className={styles.loading} role="status">
-            Loading your health conditions…
-          </p>
-        ) : !loadError ? (
-          <>
-            <section className={styles.card} aria-labelledby="conditions-title">
-              <h2 className={styles.sectionHeading} id="conditions-title">
-                Available conditions
-              </h2>
-              {conditions.length > 0 ? (
-                <ul className={styles.conditionList}>
-                  {conditions.map((condition) => {
-                    const selected = selectedIds.has(condition.id);
-                    const pending = pendingIds.has(condition.id);
-                    const checkboxId = `condition-${condition.id}`;
+          {isLoading ? (
+            <p className={styles.loading} role="status">
+              Loading your health conditions…
+            </p>
+          ) : !loadError ? (
+            <>
+              <section className={styles.card} aria-labelledby="ready-made-title">
+                <div className={styles.sectionIntro}>
+                  <h2 className={styles.sectionHeading} id="ready-made-title">
+                    Ready-made conditions
+                  </h2>
+                 
+                </div>
 
-                    return (
-                      <li className={styles.conditionRow} key={condition.id}>
-                        <label
-                          className={styles.conditionLabel}
-                          htmlFor={checkboxId}
-                        >
-                          <input
-                            checked={selected}
-                            className={styles.checkbox}
-                            disabled={pending}
-                            id={checkboxId}
-                            type="checkbox"
-                            onChange={(event) =>
-                              void handleConditionChange(
-                                condition,
-                                event.target.checked
-                              )
-                            }
-                          />
-                          <span className={styles.conditionCopy}>
-                            <span className={styles.conditionName}>
-                              {condition.name}
+                {conditions.length > 0 ? (
+                  <ul className={styles.conditionList}>
+                    {conditions.map((condition) => {
+                      const selected = selectedConditionIds.has(condition.id);
+                      const pending = pendingConditionIds.has(condition.id);
+                      const checkboxId = `condition-${condition.id}`;
+
+                      return (
+                        <li className={styles.conditionRow} key={condition.id}>
+                          <label
+                            className={styles.conditionLabel}
+                            htmlFor={checkboxId}
+                          >
+                            <input
+                              checked={selected}
+                              className={styles.checkbox}
+                              disabled={pending}
+                              id={checkboxId}
+                              type="checkbox"
+                              onChange={(event) =>
+                                void handleConditionChange(
+                                  condition,
+                                  event.target.checked
+                                )
+                              }
+                            />
+                            <span className={styles.conditionCopy}>
+                              <span className={styles.conditionName}>
+                                {condition.name}
+                              </span>
+                              {condition.description && (
+                                <span className={styles.conditionDescription}>
+                                  {condition.description}
+                                </span>
+                              )}
                             </span>
-                            {condition.description && (
-                              <span className={styles.conditionDescription}>
-                                {condition.description}
+                            {pending && (
+                              <span className={styles.savingLabel}>
+                                Saving…
                               </span>
                             )}
-                          </span>
-                          {pending && (
-                            <span className={styles.savingLabel}>Saving…</span>
-                          )}
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className={styles.emptyState}>
-                  No conditions are available right now.
-                </p>
-              )}
-            </section>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className={styles.emptyState}>
+                    No ready-made conditions are available right now.
+                  </p>
+                )}
+              </section>
 
-            {selectedIds.size > 0 && (
-              <div className={styles.continueRow}>
-                <Link className={styles.continueButton} href="/dashboard">
-                  Check your profile
-                </Link>
-              </div>
-            )}
-          </>
-        ) : null}
-      </div>
-    </main>
+              <section
+                className={styles.card}
+                aria-labelledby="custom-conditions-title"
+              >
+                <div className={styles.sectionIntro}>
+                  <h2
+                    className={styles.sectionHeading}
+                    id="custom-conditions-title"
+                  >
+                    Your custom conditions
+                  </h2>
+                 
+                </div>
+
+                <form
+                  className={styles.customForm}
+                  onSubmit={handleAddCustomCondition}
+                >
+                  <label className={styles.inputLabel} htmlFor="custom-condition">
+                    Add a custom condition
+                  </label>
+                  <div className={styles.customFormRow}>
+                    <input
+                      autoComplete="off"
+                      className={styles.textInput}
+                      disabled={isAddingCustom}
+                      id="custom-condition"
+                      maxLength={100}
+                      onChange={(event) =>
+                        setCustomConditionName(event.target.value)
+                      }
+                      placeholder="Enter a condition name"
+                      value={customConditionName}
+                    />
+                    <button
+                      className={styles.addButton}
+                      type="submit"
+                      disabled={!customConditionName.trim() || isAddingCustom}
+                    >
+                      {isAddingCustom ? "Adding…" : "Add condition"}
+                    </button>
+                  </div>
+                </form>
+
+                {customConditions.length > 0 ? (
+                  <ul className={styles.customList}>
+                    {customConditions.map((condition) => {
+                      const pending = pendingCustomIds.has(condition.id);
+
+                      return (
+                        <li className={styles.customRow} key={condition.id}>
+                          <span>{condition.condition_name}</span>
+                          <button
+                            aria-label={`Remove ${condition.condition_name}`}
+                            className={styles.removeButton}
+                            type="button"
+                            disabled={pending}
+                            onClick={() =>
+                              void handleRemoveCustomCondition(condition)
+                            }
+                          >
+                            {pending ? "Removing…" : "Remove"}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className={styles.emptyState}>
+                    
+                  </p>
+                )}
+              </section>
+
+              {selectedConditionIds.size > 0 && (
+                <div className={styles.continueRow}>
+                  <Link className={styles.continueButton} href="/dashboard">
+                    Continue to your profile
+                  </Link>
+                </div>
+              )}
+            </>
+          ) : null}
+        </div>
+      </main>
+    </>
   );
 }

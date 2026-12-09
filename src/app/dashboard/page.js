@@ -1,5 +1,5 @@
 "use client";
-
+import { resetTasksForNewDay } from "../../lib/taskUtils";
 import { useState, useEffect } from "react";
 import styles from "./page.module.css";
 import {
@@ -14,7 +14,8 @@ import {
   MoonStar,
   CalendarDays,
 } from "lucide-react";
-import { tasksResponse, weeklyResponse } from "../../lib/supabase/fakeData";
+import { tasksResponse } from "../../lib/supabase/fakeData";
+import { getWeeklyProgress } from "../../services/progress";
 
 function formatTime(time) {
   const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(time);
@@ -48,14 +49,17 @@ const [lightDay, setLightDay] = useState(false);
   const savedTasks = localStorage.getItem("daywell-tasks");
   const savedLightDay = localStorage.getItem("daywell-light-day");
 
-if (savedLightDay !== null) {
-  setLightDay(JSON.parse(savedLightDay));
-}
+  if (savedLightDay !== null) {
+    setLightDay(JSON.parse(savedLightDay));
+  }
 
   if (savedTasks) {
+    // Reset task statuses if a new day has started.
     const parsedTasks = JSON.parse(savedTasks);
+    const tasksForToday = resetTasksForNewDay(parsedTasks);
 
-    const restoredTasks = parsedTasks.map((task) => ({
+    // Restore the icons for each task.
+    const restoredTasks = tasksForToday.map((task) => ({
       ...task,
       icon:
         task.category === "Personal" ? (
@@ -93,11 +97,20 @@ useEffect(() => {
     })
   );
 }, []);
-  const weeklyData = weeklyResponse.data;
-const weeklyAverage = Math.round(
-  weeklyData.reduce((total, item) => total + item.progress, 0) /
-    weeklyData.length
-);
+   const [weeklyData, setWeeklyData] = useState([]);
+
+  useEffect(() => {
+    getWeeklyProgress()
+      .then(setWeeklyData)
+      .catch(() => setWeeklyData([]));
+  }, []);
+
+  const weeklyAverage = weeklyData.length
+    ? Math.round(
+        weeklyData.reduce((total, item) => total + item.progress, 0) /
+          weeklyData.length
+      )
+    : 0;
 
 
   const visibleTasks = lightDay

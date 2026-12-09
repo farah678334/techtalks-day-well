@@ -12,6 +12,7 @@ async function request(path, { method = "GET", body } = {}) {
 
   const response = await fetch(path, options);
   let result;
+
   try {
     result = await response.json();
   } catch {
@@ -82,7 +83,7 @@ export async function addUserCondition(conditionId) {
 }
 
 export async function removeUserCondition(conditionId) {
-  const removed = requireRecord(
+  return requireRecord(
     await request(
       `/api/user-conditions/${encodeURIComponent(conditionId)}`,
       { method: "DELETE" }
@@ -90,10 +91,35 @@ export async function removeUserCondition(conditionId) {
     "removed user condition",
     ["condition_id"]
   );
+}
 
-  if (removed.condition_id !== conditionId) {
-    throw new Error("The removed condition did not match your selection.");
-  }
+export async function getCustomConditions() {
+  const data = requireArray(
+    await request("/api/custom-conditions"),
+    "custom conditions"
+  );
+  return data.map((condition) =>
+    requireRecord(condition, "custom conditions", ["id", "condition_name"])
+  );
+}
 
-  return removed;
+export async function addCustomCondition(conditionName) {
+  return requireRecord(
+    await request("/api/custom-conditions", {
+      method: "POST",
+      body: { condition_name: conditionName },
+    }),
+    "saved custom condition",
+    ["id", "condition_name"]
+  );
+}
+
+export async function removeCustomCondition(id) {
+  return requireRecord(
+    await request(`/api/custom-conditions/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+    "removed custom condition",
+    ["id"]
+  );
 }

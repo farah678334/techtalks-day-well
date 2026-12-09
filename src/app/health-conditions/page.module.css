@@ -49,15 +49,26 @@
   box-shadow: 0 8px 26px rgba(48, 58, 51, 0.05);
 }
 
+.sectionIntro {
+  margin-bottom: 22px;
+}
+
 .sectionHeading {
-  margin-bottom: 20px;
   color: var(--foreground);
   font-size: 20px;
   line-height: 1.3;
   letter-spacing: -0.02em;
 }
 
-.conditionList {
+.sectionDescription {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.conditionList,
+.customList {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -81,7 +92,7 @@
   display: flex;
   align-items: flex-start;
   gap: 11px;
-  min-height: 66px;
+  min-height: 74px;
   padding: 14px;
   cursor: pointer;
 }
@@ -130,6 +141,133 @@
   font-size: 11px;
 }
 
+.customForm {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.inputLabel {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.customFormRow {
+  display: flex;
+  gap: 10px;
+}
+
+.textInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.textInput::placeholder {
+  color: #8a938c;
+}
+
+.textInput:focus {
+  border-color: var(--primary-emphasis);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(7, 146, 112, 0.14);
+}
+
+.textInput:disabled {
+  background: var(--background);
+  cursor: wait;
+}
+
+.addButton,
+.continueButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 17px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 9px;
+  background: var(--primary-emphasis);
+  color: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.addButton:hover:not(:disabled),
+.continueButton:hover {
+  border-color: #067a5f;
+  background: #067a5f;
+}
+
+.addButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.addButton:focus-visible,
+.continueButton:focus-visible,
+.removeButton:focus-visible,
+.retryButton:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.customList {
+  grid-template-columns: 1fr;
+}
+
+.customRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.removeButton,
+.retryButton {
+  flex: none;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.removeButton:hover:not(:disabled) {
+  background: #fcf2ef;
+  color: #873e37;
+}
+
+.removeButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .emptyState,
 .loading {
   color: var(--muted-foreground);
@@ -157,16 +295,7 @@
 }
 
 .retryButton {
-  flex: none;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
   color: #873e37;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .retryButton:hover {
@@ -179,29 +308,8 @@
 }
 
 .continueButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   min-height: 48px;
   padding: 0 22px;
-  border: 1px solid var(--primary-emphasis);
-  border-radius: 9px;
-  background: var(--primary-emphasis);
-  color: var(--surface);
-  font-size: 14px;
-  font-weight: 650;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.continueButton:hover {
-  border-color: #067a5f;
-  background: #067a5f;
-}
-
-.continueButton:focus-visible,
-.retryButton:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
 }
 
 @media (max-width: 760px) {
@@ -216,6 +324,15 @@
     grid-template-columns: 1fr;
   }
 
+  .customFormRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .addButton {
+    width: 100%;
+  }
+
   .errorNotice {
     align-items: flex-start;
     flex-direction: column;
@@ -225,7 +342,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .conditionRow,
-  .continueButton {
+  .textInput,
+  .addButton,
+  .continueButton,
+  .removeButton,
+  .retryButton {
     transition: none;
   }
 }

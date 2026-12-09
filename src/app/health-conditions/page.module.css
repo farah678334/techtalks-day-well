@@ -1,0 +1,231 @@
+.main {
+  min-height: calc(100vh - 80px);
+  padding: clamp(36px, 7vh, 72px) 20px 72px;
+  background: var(--background);
+}
+
+.content {
+  display: grid;
+  gap: 20px;
+  width: min(900px, 100%);
+  margin: 0 auto;
+}
+
+.pageIntro {
+  max-width: 680px;
+  margin-bottom: 4px;
+}
+
+.eyebrow {
+  margin-bottom: 10px;
+  color: var(--primary-emphasis);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heading {
+  color: var(--foreground);
+  font-size: clamp(30px, 5vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+
+.introText {
+  max-width: 620px;
+  margin-top: 12px;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.card {
+  padding: clamp(22px, 4vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 26px rgba(48, 58, 51, 0.05);
+}
+
+.sectionHeading {
+  margin-bottom: 20px;
+  color: var(--foreground);
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.conditionList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+
+.conditionRow {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.conditionRow:has(.checkbox:checked) {
+  border-color: rgba(7, 146, 112, 0.45);
+  background: #f3f9f5;
+}
+
+.conditionLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-height: 66px;
+  padding: 14px;
+  cursor: pointer;
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 2px;
+  accent-color: var(--primary-emphasis);
+  cursor: pointer;
+}
+
+.checkbox:focus-visible {
+  outline: 3px solid rgba(7, 146, 112, 0.3);
+  outline-offset: 3px;
+}
+
+.checkbox:disabled {
+  cursor: wait;
+}
+
+.conditionCopy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.conditionName {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.conditionDescription {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.savingLabel {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.emptyState,
+.loading {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.loading {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.errorNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  border: 1px solid #ead4d0;
+  border-radius: 10px;
+  background: #fff7f5;
+  color: #873e37;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.retryButton {
+  flex: none;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #873e37;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  background: #f8e9e5;
+}
+
+.continueRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.continueButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 9px;
+  background: var(--primary-emphasis);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 650;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.continueButton:hover {
+  border-color: #067a5f;
+  background: #067a5f;
+}
+
+.continueButton:focus-visible,
+.retryButton:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .main {
+    min-height: calc(100vh - 72px);
+    padding: 34px 16px 48px;
+  }
+}
+
+@media (max-width: 560px) {
+  .conditionList {
+    grid-template-columns: 1fr;
+  }
+
+  .errorNotice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conditionRow,
+  .continueButton {
+    transition: none;
+  }
+}

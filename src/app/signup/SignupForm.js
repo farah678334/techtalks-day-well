@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import GoogleMark from "../../components/auth/GoogleMark";
+import { createClient } from "../../lib/supabase/client";
 import styles from "./Signup.module.css";
 
 const CODE_LENGTH = 6;
@@ -29,9 +30,15 @@ function StepHeading({ title, description, onBack }) {
 }
 
 function EmailStep({
+  firstName,
+  lastName,
+  firstNameError,
+  lastNameError,
   email,
   emailError,
   feedback,
+  onFirstNameChange,
+  onLastNameChange,
   onEmailChange,
   onEmailSubmit,
   onGoogleSignUp,
@@ -65,6 +72,72 @@ function EmailStep({
       </div>
 
       <form className={styles.form} noValidate onSubmit={onEmailSubmit}>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="signup-first-name">
+            First name
+          </label>
+          <input
+            aria-describedby={
+              firstNameError ? "signup-first-name-error" : undefined
+            }
+            aria-invalid={Boolean(firstNameError)}
+            autoComplete="given-name"
+            className={
+              firstNameError
+                ? `${styles.input} ${styles.inputInvalid}`
+                : styles.input
+            }
+            id="signup-first-name"
+            maxLength={50}
+            name="first_name"
+            onChange={onFirstNameChange}
+            required
+            value={firstName}
+          />
+          {firstNameError && (
+            <p
+              className={styles.fieldError}
+              id="signup-first-name-error"
+              role="alert"
+            >
+              {firstNameError}
+            </p>
+          )}
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="signup-last-name">
+            Last name
+          </label>
+          <input
+            aria-describedby={
+              lastNameError ? "signup-last-name-error" : undefined
+            }
+            aria-invalid={Boolean(lastNameError)}
+            autoComplete="family-name"
+            className={
+              lastNameError
+                ? `${styles.input} ${styles.inputInvalid}`
+                : styles.input
+            }
+            id="signup-last-name"
+            maxLength={50}
+            name="last_name"
+            onChange={onLastNameChange}
+            required
+            value={lastName}
+          />
+          {lastNameError && (
+            <p
+              className={styles.fieldError}
+              id="signup-last-name-error"
+              role="alert"
+            >
+              {lastNameError}
+            </p>
+          )}
+        </div>
+
         <div className={styles.field}>
           <label className={styles.label} htmlFor="signup-email">
             Email address
@@ -233,6 +306,8 @@ function PasswordStep({
   passwordError,
   confirmError,
   completionMessage,
+  completionError,
+  isSubmitting,
   passwordInputRef,
   confirmPasswordInputRef,
   onBack,
@@ -368,14 +443,33 @@ function PasswordStep({
           )}
         </div>
 
-        <button className={styles.submitButton} type="submit">
-          Create account
+        <button
+          className={styles.submitButton}
+          disabled={isSubmitting}
+          type="submit"
+        >
+          {isSubmitting ? "Creating account…" : "Create account"}
         </button>
 
         {completionMessage && (
-          <p className={styles.demoMessage} role="status">
-            {completionMessage}
-          </p>
+          <div
+            className={styles.demoMessage}
+            role={completionError ? "alert" : "status"}
+          >
+            {completionError ? (
+              completionMessage
+            ) : (
+              <>
+                <span lang="ar" dir="rtl">
+                  {completionMessage}
+                </span>
+                <br />
+                <Link className={styles.textLink} href="/signin">
+                  Login
+                </Link>
+              </>
+            )}
+          </div>
         )}
       </form>
     </>
@@ -384,6 +478,10 @@ function PasswordStep({
 
 export default function SignupForm() {
   const [step, setStep] = useState("email");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [firstNameError, setFirstNameError] = useState("");
+  const [lastNameError, setLastNameError] = useState("");
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -400,6 +498,8 @@ export default function SignupForm() {
   const [passwordError, setPasswordError] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [completionMessage, setCompletionMessage] = useState("");
+  const [completionError, setCompletionError] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const codeInputsRef = useRef([]);
   const passwordInputRef = useRef(null);
   const confirmPasswordInputRef = useRef(null);
@@ -434,10 +534,39 @@ export default function SignupForm() {
     setFeedback("");
   }
 
+  function handleFirstNameChange(event) {
+    setFirstName(event.target.value);
+    setFirstNameError("");
+    setFeedback("");
+  }
+
+  function handleLastNameChange(event) {
+    setLastName(event.target.value);
+    setLastNameError("");
+    setFeedback("");
+  }
+
   function handleEmailSubmit(event) {
     event.preventDefault();
     const emailInput = event.currentTarget.elements.namedItem("email");
+    const firstNameInput =
+      event.currentTarget.elements.namedItem("first_name");
+    const lastNameInput = event.currentTarget.elements.namedItem("last_name");
+    const normalizedFirstName = firstName.trim();
+    const normalizedLastName = lastName.trim();
     const normalizedEmail = email.trim();
+
+    if (!normalizedFirstName) {
+      setFirstNameError("Enter your first name.");
+      firstNameInput.focus();
+      return;
+    }
+
+    if (!normalizedLastName) {
+      setLastNameError("Enter your last name.");
+      lastNameInput.focus();
+      return;
+    }
 
     if (!normalizedEmail) {
       setEmailError("Enter your email address.");
@@ -451,9 +580,14 @@ export default function SignupForm() {
       return;
     }
 
+    setFirstName(normalizedFirstName);
+    setLastName(normalizedLastName);
+    setFirstNameError("");
+    setLastNameError("");
     setEmail(normalizedEmail);
     setEmailError("");
     setFeedback("");
+    setCompletionError(false);
     setVerificationCode(Array(CODE_LENGTH).fill(""));
     setCodeError("");
     setResendMessage("");
@@ -545,6 +679,7 @@ export default function SignupForm() {
     setPasswordError("");
     setConfirmError("");
     setCompletionMessage("");
+    setCompletionError(false);
     setStep("password");
   }
 
@@ -575,15 +710,17 @@ export default function SignupForm() {
     setPasswordError("");
     setConfirmError("");
     setCompletionMessage("");
+    setCompletionError(false);
   }
 
   function handleConfirmPasswordChange(event) {
     setConfirmPassword(event.target.value);
     setConfirmError("");
     setCompletionMessage("");
+    setCompletionError(false);
   }
 
-  function handleCreateAccount(event) {
+  async function handleCreateAccount(event) {
     event.preventDefault();
     const meetsRequirements =
       password.length >= 8 &&
@@ -611,9 +748,47 @@ export default function SignupForm() {
 
     setPasswordError("");
     setConfirmError("");
-    setCompletionMessage(
-      "Frontend demo only"
-    );
+    setCompletionMessage("");
+    setCompletionError(false);
+    setIsSubmitting(true);
+
+    try {
+      const { data, error } = await createClient().auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+          },
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (data.user?.identities?.length === 0) {
+        throw new Error("An account with this email already exists. Sign in instead.");
+      }
+
+      if (!data.user && !data.session) {
+        throw new Error("Unable to create your account. Please try again.");
+      }
+
+      setPassword("");
+      setConfirmPassword("");
+      setCompletionMessage("تفقّدي بريدك الإلكتروني");
+    } catch (error) {
+      setCompletionMessage(
+        error instanceof Error
+          ? error.message || "Unable to create your account. Please try again."
+          : "Unable to create your account. Please try again."
+      );
+      setCompletionError(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function handleBackToVerification() {
@@ -628,9 +803,15 @@ export default function SignupForm() {
       <div className={styles.stepPanel} key={step}>
         {step === "email" && (
           <EmailStep
+            firstName={firstName}
+            lastName={lastName}
+            firstNameError={firstNameError}
+            lastNameError={lastNameError}
             email={email}
             emailError={emailError}
             feedback={feedback}
+            onFirstNameChange={handleFirstNameChange}
+            onLastNameChange={handleLastNameChange}
             onEmailChange={handleEmailChange}
             onEmailSubmit={handleEmailSubmit}
             onGoogleSignUp={handleGoogleSignUp}
@@ -664,6 +845,8 @@ export default function SignupForm() {
             passwordError={passwordError}
             confirmError={confirmError}
             completionMessage={completionMessage}
+            completionError={completionError}
+            isSubmitting={isSubmitting}
             passwordInputRef={passwordInputRef}
             confirmPasswordInputRef={confirmPasswordInputRef}
             onBack={handleBackToVerification}

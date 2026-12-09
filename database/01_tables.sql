@@ -55,6 +55,7 @@ create table public.custom_conditions (
 -- ---------------------------------------------------------------
 -- instructions: the routines a user adds
 -- is_essential is used by Light Day Mode (low energy = essential only)
+-- category is one of Nutrition, Movement, Rest or Personal
 -- ---------------------------------------------------------------
 create table public.instructions (
   id                 uuid primary key default gen_random_uuid(),
@@ -67,10 +68,13 @@ create table public.instructions (
   target_unit        text,
   created_at         timestamptz not null default now(),
   is_essential       boolean not null default false,
+  category           text not null default 'Personal',
   constraint check_instruction_type
     check (instructions_type = any (array['schedule', 'tracker'])),
   constraint check_daily_target
-    check (daily_target is null or daily_target > 0)
+    check (daily_target is null or daily_target > 0),
+  constraint instructions_category_check
+    check (category in ('Nutrition', 'Movement', 'Rest', 'Personal'))
 );
 
 -- ---------------------------------------------------------------

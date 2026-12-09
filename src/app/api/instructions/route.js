@@ -13,6 +13,7 @@ const createSchema = z.object({
   daily_target: z.number().positive().optional(),
   target_unit: z.string().trim().optional(),
   is_essential: z.boolean().optional(),
+  category: z.enum(["Nutrition", "Movement", "Rest", "Personal"]).optional(),
 });
 
 // View my instructions (RLS limits the rows to the owner)

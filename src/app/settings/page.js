@@ -1,10 +1,206 @@
-import ProfilePlaceholder from "@/components/ProfilePlaceholder";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import {
+  getProfile,
+  updateProfile,
+} from "@/services/profile";
+import styles from "./page.module.css";
+import profileStyles from "@/components/ProfilePlaceholder.module.css";
+
+function getErrorMessage(error) {
+  return error instanceof Error ? error.message : "Please try again.";
+}
 
 export default function SettingsPage() {
+  const router = useRouter();
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const userId = user?.id;
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const savingRef = useRef(false);
+
+  useEffect(() => {
+    if (isAuthLoading) return;
+    if (!userId) {
+      router.replace("/signin");
+      return;
+    }
+
+    let active = true;
+
+    async function loadProfile() {
+      setIsLoading(true);
+      setLoadError("");
+
+      try {
+        await getProfile();
+        if (!active) return;
+       
+      } catch (error) {
+        if (active) {
+          setLoadError(
+            `Your profile couldn’t be loaded. ${getErrorMessage(error)}`
+          );
+        }
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthLoading, userId, router, loadAttempt]);
+
+  function handleChange(setValue, value) {
+    setValue(value);
+    setSaveError("");
+    setSuccessMessage("");
+  }
+
+   async function handleSubmit(event) {
+    event.preventDefault();
+    if (savingRef.current) return;
+
+    const changes = {};
+    if (firstName.trim()) changes.first_name = firstName.trim();
+    if (lastName.trim()) changes.last_name = lastName.trim();
+
+    if (Object.keys(changes).length === 0) {
+      setSaveError("Type a new first name or last name.");
+      setSuccessMessage("");
+      return;
+    }
+
+    savingRef.current = true;
+    setIsSaving(true);
+    setSaveError("");
+    setSuccessMessage("");
+
+    try {
+      await updateProfile(changes);
+      setFirstName("");
+      setLastName("");
+      setSuccessMessage("Your profile has been updated.");
+      window.dispatchEvent(new Event("daywell-profile-updated"));
+    } catch (error) {
+      setSaveError(
+        `Your profile couldn’t be saved. ${getErrorMessage(error)}`
+      );
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
+  }
+
+  function retryLoad() {
+    setIsLoading(true);
+    setLoadAttempt((current) => current + 1);
+  }
+
   return (
-    <ProfilePlaceholder
-      title="Settings"
-      description="Your account settings will be available here soon."
-    />
+    <main className={profileStyles.main} id="main-content">
+      <section
+        className={`${profileStyles.card} ${styles.card}`}
+        aria-labelledby="settings-title"
+      >
+        <span className={profileStyles.eyebrow}>Daywell</span>
+        <h1 className={profileStyles.title} id="settings-title">
+          Settings
+        </h1>
+       
+
+        {loadError && (
+          <div className={styles.errorNotice} role="alert">
+            <p>{loadError}</p>
+            <button
+              className={styles.retryButton}
+              type="button"
+              onClick={retryLoad}
+              disabled={isLoading}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {saveError && (
+          <p className={styles.errorNotice} role="alert">
+            {saveError}
+          </p>
+        )}
+
+        {successMessage && (
+          <p className={styles.successNotice} role="status">
+            {successMessage}
+          </p>
+        )}
+
+        {isLoading ? (
+          <p className={styles.loading} role="status">
+            Loading your profile…
+          </p>
+        ) : !loadError ? (
+          <form className={styles.form} onSubmit={handleSubmit}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="first-name">
+                First name
+              </label>
+              <input
+                autoComplete="given-name"
+                className={styles.input}
+                disabled={isSaving}
+                id="first-name"
+                maxLength={50}
+                name="first_name"
+                onChange={(event) =>
+                  handleChange(setFirstName, event.target.value)
+                }
+                required
+                value={firstName}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="last-name">
+                Last name
+              </label>
+              <input
+                autoComplete="family-name"
+                className={styles.input}
+                disabled={isSaving}
+                id="last-name"
+                maxLength={50}
+                name="last_name"
+                onChange={(event) =>
+                  handleChange(setLastName, event.target.value)
+                }
+                required
+                value={lastName}
+              />
+            </div>
+
+            <button
+              className={styles.saveButton}
+              disabled={isSaving}
+              type="submit"
+            >
+              {isSaving ? "Saving…" : "Save changes"}
+            </button>
+          </form>
+        ) : null}
+      </section>
+    </main>
   );
 }

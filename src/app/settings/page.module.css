@@ -1,0 +1,138 @@
+.card {
+  display: grid;
+  gap: 18px;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+}
+
+.label {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 15px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.input:focus {
+  border-color: var(--primary-emphasis);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(7, 146, 112, 0.14);
+}
+
+.input:disabled {
+  background: var(--background);
+  cursor: wait;
+}
+
+.saveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 9px;
+  background: var(--primary-emphasis);
+  color: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.saveButton:hover:not(:disabled) {
+  border-color: #067a5f;
+  background: #067a5f;
+}
+
+.saveButton:focus-visible,
+.retryButton:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.saveButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.loading {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.errorNotice,
+.successNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #ead4d0;
+  border-radius: 9px;
+  background: #fff7f5;
+  color: #873e37;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.successNotice {
+  border-color: rgba(7, 146, 112, 0.25);
+  background: #f0f8f3;
+  color: #17684f;
+}
+
+.retryButton {
+  flex: none;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #873e37;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  background: #f8e9e5;
+}
+
+@media (max-width: 560px) {
+  .errorNotice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input,
+  .saveButton {
+    transition: none;
+  }
+}

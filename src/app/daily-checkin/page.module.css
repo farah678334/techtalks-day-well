@@ -1,0 +1,354 @@
+.main {
+  min-height: calc(100vh - 80px);
+  padding: clamp(36px, 7vh, 72px) 20px 72px;
+  background: var(--background);
+}
+
+.content {
+  display: grid;
+  gap: 20px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+}
+
+.pageIntro {
+  max-width: 680px;
+  margin-bottom: 4px;
+}
+
+.eyebrow {
+  margin-bottom: 10px;
+  color: var(--primary-emphasis);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heading {
+  color: var(--foreground);
+  font-size: clamp(30px, 5vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+
+.introText {
+  max-width: 620px;
+  margin-top: 12px;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.card {
+  padding: clamp(22px, 4vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 26px rgba(48, 58, 51, 0.05);
+}
+
+.fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+.sectionIntro {
+  margin-bottom: 20px;
+}
+
+.sectionHeading {
+  display: block;
+  color: var(--foreground);
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+
+.sectionDescription {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.energyOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.energyOption {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-height: 112px;
+  padding: 16px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.energyOption:has(.energyInput:checked) {
+  border-color: var(--primary-emphasis);
+  background: #f3f9f5;
+  box-shadow: 0 0 0 1px var(--primary-emphasis);
+}
+
+.energyInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.energyInput:focus-visible + .energyValue {
+  outline: 3px solid rgba(7, 146, 112, 0.3);
+  outline-offset: 4px;
+}
+
+.energyValue {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf3ee;
+  color: var(--primary-emphasis);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.energyLabel {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.symptomList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+
+.symptomItem {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.symptomItem:has(.checkbox:checked) {
+  border-color: rgba(7, 146, 112, 0.45);
+  background: #f3f9f5;
+}
+
+.symptomLabel {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  padding: 12px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--primary-emphasis);
+  cursor: pointer;
+}
+
+.checkbox:focus-visible {
+  outline: 3px solid rgba(7, 146, 112, 0.3);
+  outline-offset: 3px;
+}
+
+.unsavedLabel {
+  flex: none;
+  margin-left: auto;
+  color: #873e37;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.notesLabel {
+  display: block;
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+
+.notesInput {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.notesInput::placeholder {
+  color: #8a938c;
+}
+
+.notesInput:focus {
+  border-color: var(--primary-emphasis);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(7, 146, 112, 0.14);
+}
+
+.notesInput:disabled {
+  background: var(--background);
+  cursor: wait;
+}
+
+.saveRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.saveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 9px;
+  background: var(--primary-emphasis);
+  color: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.saveButton:hover:not(:disabled) {
+  border-color: #067a5f;
+  background: #067a5f;
+}
+
+.saveButton:focus-visible,
+.retryButton:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.saveButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.loading,
+.emptyState {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.loading {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.errorNotice,
+.successNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  border: 1px solid #ead4d0;
+  border-radius: 10px;
+  background: #fff7f5;
+  color: #873e37;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.successNotice {
+  border-color: rgba(7, 146, 112, 0.25);
+  background: #f0f8f3;
+  color: #17684f;
+}
+
+.retryButton {
+  flex: none;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #873e37;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  background: #f8e9e5;
+}
+
+@media (max-width: 760px) {
+  .main {
+    min-height: calc(100vh - 72px);
+    padding: 34px 16px 48px;
+  }
+}
+
+@media (max-width: 560px) {
+  .symptomList {
+    grid-template-columns: 1fr;
+  }
+
+  .saveRow {
+    justify-content: stretch;
+  }
+
+  .saveButton {
+    width: 100%;
+  }
+
+  .errorNotice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energyOption,
+  .symptomItem,
+  .notesInput,
+  .saveButton {
+    transition: none;
+  }
+}

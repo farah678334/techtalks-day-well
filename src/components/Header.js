@@ -15,6 +15,7 @@ const navigation = [
 ];
 
 const profileItems = [
+  { label: "Daily Check-in", href: "/daily-checkin", icon: "checkin" },
   { label: "Reminders", href: "/reminders", icon: "reminders" },
   { label: "Add a Goal", href: "/goals/new", icon: "goal" },
   { label: "Community Notes", href: "/community-notes", icon: "community" },
@@ -40,6 +41,12 @@ function getUserName(user) {
 
 function MenuIcon({ name }) {
   const paths = {
+    checkin: (
+      <>
+        <path d="M9 12l2 2 4-4" />
+        <circle cx="12" cy="12" r="9" />
+      </>
+    ),
     reminders: (
       <>
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />

@@ -183,7 +183,6 @@ export default function HealthConditionsPage() {
       });
     }
   }
-
   function retryLoad() {
     setIsLoading(true);
     setLoadError("");
@@ -195,7 +194,7 @@ export default function HealthConditionsPage() {
       <main className={styles.main} id="main-content">
         <div className={styles.content}>
           <header className={styles.pageIntro}>
-            <p className={styles.eyebrow}>Your profile</p>
+            
             <h1 className={styles.heading}>Health Conditions</h1>
             <p className={styles.introText}>
               Select the conditions that are part of your health journey. 
@@ -362,7 +361,7 @@ export default function HealthConditionsPage() {
               {selectedConditionIds.size > 0 && (
                 <div className={styles.continueRow}>
                   <Link className={styles.continueButton} href="/dashboard">
-                    Continue to Dashboard
+                    Continue to your profile
                   </Link>
                 </div>
               )}

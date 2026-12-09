@@ -177,10 +177,17 @@ export default function Header() {
         }
       });
 
+       async function refreshAccount() {
+      const { data } = await supabase.auth.getSession();
+      void updateAccount(data.session?.user ?? null);
+    }
+    window.addEventListener("daywell-profile-updated", refreshAccount);
+
     return () => {
       active = false;
       supabaseRef.current = null;
       subscription.unsubscribe();
+      window.removeEventListener("daywell-profile-updated", refreshAccount);
     };
   }, []);
 

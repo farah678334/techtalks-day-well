@@ -42,10 +42,9 @@ export default function SettingsPage() {
       setLoadError("");
 
       try {
-        const profile = await getProfile();
+        await getProfile();
         if (!active) return;
-        setFirstName(profile.first_name);
-        setLastName(profile.last_name);
+       
       } catch (error) {
         if (active) {
           setLoadError(
@@ -70,14 +69,16 @@ export default function SettingsPage() {
     setSuccessMessage("");
   }
 
-  async function handleSubmit(event) {
+   async function handleSubmit(event) {
     event.preventDefault();
     if (savingRef.current) return;
 
-    const first_name = firstName.trim();
-    const last_name = lastName.trim();
-    if (!first_name || !last_name) {
-      setSaveError("Enter both your first name and last name.");
+    const changes = {};
+    if (firstName.trim()) changes.first_name = firstName.trim();
+    if (lastName.trim()) changes.last_name = lastName.trim();
+
+    if (Object.keys(changes).length === 0) {
+      setSaveError("Type a new first name or last name.");
       setSuccessMessage("");
       return;
     }
@@ -88,10 +89,11 @@ export default function SettingsPage() {
     setSuccessMessage("");
 
     try {
-      const profile = await updateProfile({ first_name, last_name });
-      setFirstName(profile.first_name);
-      setLastName(profile.last_name);
+      await updateProfile(changes);
+      setFirstName("");
+      setLastName("");
       setSuccessMessage("Your profile has been updated.");
+      window.dispatchEvent(new Event("daywell-profile-updated"));
     } catch (error) {
       setSaveError(
         `Your profile couldn’t be saved. ${getErrorMessage(error)}`

@@ -14,8 +14,16 @@ import {
   MoonStar,
   CalendarDays,
 } from "lucide-react";
-import { tasksResponse } from "../../lib/supabase/fakeData";
+import {
+  getInstructions,
+  addInstruction,
+  deleteInstruction,
+} from "../../services/instructions";
 import { getWeeklyProgress } from "../../services/progress";
+import {
+  saveTaskCompletion,
+  deleteTaskCompletion,
+} from "../../services/taskCompletions";
 
 function formatTime(time) {
   const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(time);
@@ -36,7 +44,7 @@ function getTaskIcon(category) {
 }
 
 export default function DashboardPage() {
-  const [dailyTasks, setDailyTasks] = useState(tasksResponse.data);
+  const [dailyTasks, setDailyTasks] = useState([]);
   const [tasksLoaded, setTasksLoaded] = useState(false);
   const [showForm, setShowForm] = useState(false);
 const [newTaskTitle, setNewTaskTitle] = useState("");
@@ -45,50 +53,89 @@ const [newTaskTime, setNewTaskTime] = useState("");
 const [newTaskEssential, setNewTaskEssential] = useState(false);
 const [energy, setEnergy] = useState("Good");
 const [lightDay, setLightDay] = useState(false);
+const [formattedDate, setFormattedDate] = useState("");
   useEffect(() => {
-  const savedTasks = localStorage.getItem("daywell-tasks");
-  const savedLightDay = localStorage.getItem("daywell-light-day");
+  const loadTasks = async () => {
+    const savedTasks = localStorage.getItem("daywell-tasks");
+    const savedLightDay = localStorage.getItem("daywell-light-day");
 
-  if (savedLightDay !== null) {
-    setLightDay(JSON.parse(savedLightDay));
-  }
+    let tasksForToday = [];
 
-  if (savedTasks) {
-    // Reset task statuses if a new day has started.
-    const parsedTasks = JSON.parse(savedTasks);
-    const tasksForToday = resetTasksForNewDay(parsedTasks);
+    // Restore Light Day Mode.
+    if (savedLightDay !== null) {
+      setLightDay(JSON.parse(savedLightDay));
+    }
 
-    // Restore the icons for each task.
-    const restoredTasks = tasksForToday.map((task) => ({
-      ...task,
-      icon:
-        task.category === "Personal" ? (
-          <UserRound size={22} />
-        ) : task.category === "Nutrition" ? (
-          <Utensils size={22} />
-        ) : task.category === "Movement" ? (
-          <Footprints size={22} />
-        ) : (
-          <Moon size={22} />
-        ),
-    }));
+    // Restore saved task statuses.
+    if (savedTasks) {
+      const parsedTasks = JSON.parse(savedTasks);
+      tasksForToday = resetTasksForNewDay(parsedTasks);
+    }
 
-    setDailyTasks(restoredTasks);
-  }
+    try {
+      // Get instructions from the backend.
+      const instructions = await getInstructions();
 
-  setTasksLoaded(true);
+      // Keep previously saved completion statuses.
+      const updatedTasks = instructions.map((task) => {
+        const savedTask = tasksForToday.find(
+          (saved) => saved.id === task.id
+        );
+
+        return {
+          ...task,
+          done: savedTask?.done ?? false,
+          skipped: savedTask?.skipped ?? false,
+        };
+      });
+
+      // Restore the icons.
+      const tasksWithIcons = updatedTasks.map((task) => ({
+        ...task,
+        icon:
+          task.category === "Personal" ? (
+            <UserRound size={22} />
+          ) : task.category === "Nutrition" ? (
+            <Utensils size={22} />
+          ) : task.category === "Movement" ? (
+            <Footprints size={22} />
+          ) : (
+            <Moon size={22} />
+          ),
+      }));
+
+      setDailyTasks(tasksWithIcons);
+    } catch (error) {
+      console.error("Failed to load instructions:", error);
+
+      // If the API fails, keep the previously saved tasks.
+      setDailyTasks(tasksForToday);
+    }
+
+    setTasksLoaded(true);
+  };
+
+  loadTasks();
 }, []);
-useEffect(() => {
+   useEffect(() => {
   if (!tasksLoaded) return;
 
   localStorage.setItem("daywell-tasks", JSON.stringify(dailyTasks));
-}, [dailyTasks, tasksLoaded]);
-useEffect(() => {
-    if (!tasksLoaded) return;
+  }, [dailyTasks, tasksLoaded]);
+
+  useEffect(() => {
+  if (!tasksLoaded) return;
+
   localStorage.setItem("daywell-light-day", JSON.stringify(lightDay));
-}, [lightDay, tasksLoaded]);
-const [formattedDate, setFormattedDate] = useState("");
-useEffect(() => {
+  }, [lightDay, tasksLoaded]);
+   const [weeklyData, setWeeklyData] = useState([]);
+
+  useEffect(() => {
+    getWeeklyProgress()
+      .then(setWeeklyData)
+      .catch(() => setWeeklyData([]));
+  }, []);
+  useEffect(() => {
   setFormattedDate(
     new Date().toLocaleDateString("en-US", {
       weekday: "long",
@@ -97,13 +144,6 @@ useEffect(() => {
     })
   );
 }, []);
-   const [weeklyData, setWeeklyData] = useState([]);
-
-  useEffect(() => {
-    getWeeklyProgress()
-      .then(setWeeklyData)
-      .catch(() => setWeeklyData([]));
-  }, []);
 
   const weeklyAverage = weeklyData.length
     ? Math.round(
@@ -122,51 +162,111 @@ const completedTasks = visibleTasks.filter((task) => task.done).length;
 const progress = visibleTasks.length > 0
   ? Math.round((completedTasks / visibleTasks.length) * 100)
   : 0;
-  function toggleTask(id) {
+  async function toggleTask(id) {
+  const task = dailyTasks.find((item) => item.id === id);
+
+  if (!task) return;
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(
+    now.getMonth() + 1
+  ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  try {
+    if (task.done) {
+      await deleteTaskCompletion(id, today);
+    } else {
+      if (task.skipped) {
+        await deleteTaskCompletion(id, today);
+      }
+
+      await saveTaskCompletion(id, today, "Done");
+    }
+
     setDailyTasks((previousTasks) =>
-      previousTasks.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task
+      previousTasks.map((item) =>
+        item.id === id
+          ? { ...item, done: !task.done, skipped: false }
+          : item
       )
     );
+  } catch (error) {
+    console.error("Failed to update task completion:", error);
+    alert(error.message || "Could not update the task. Please try again.");
   }
-  const deleteTask = (taskId) => {
-  setDailyTasks((currentTasks) =>
-    currentTasks.filter((task) => task.id !== taskId)
+}
+  
+const deleteTask = async (taskId) => {
+  const confirmed = window.confirm(
+    "Delete this instruction and its history?"
   );
+
+  if (!confirmed) return;
+
+  try {
+    await deleteInstruction(taskId);
+
+    setDailyTasks((currentTasks) =>
+      currentTasks.filter((task) => task.id !== taskId)
+    );
+  } catch (error) {
+    console.error("Failed to delete instruction:", error);
+    alert(error.message || "Could not delete the task. Please try again.");
+  }
 };
-function addTask(event) {
+async function addTask(event) {
   event.preventDefault();
 
   if (!newTaskTitle.trim()) return;
 
-  const newTask = {
-    id: Date.now(),
-    title: newTaskTitle.trim(),
-    category: newTaskCategory,
-    time: newTaskTime || "Anytime",
-    icon:
-  newTaskCategory === "Personal" ? (
-    <UserRound size={22} />
-  ) : newTaskCategory === "Nutrition" ? (
-    <Utensils size={22} />
-  ) : newTaskCategory === "Movement" ? (
-    <Footprints size={22} />
-  ) : (
-    <Moon size={22} />
-  ),
-    done: false,
-    essential: newTaskEssential,
-  };
+  try {
+    const instructionData = {
+      title: newTaskTitle.trim(),
+      instructions_type: "schedule",
+      category: newTaskCategory,
+      is_essential: newTaskEssential,
+    };
 
-  setDailyTasks((previousTasks) => [...previousTasks, newTask]);
+    // Only send scheduled_time if the user selected a time.
+    if (newTaskTime) {
+      instructionData.scheduled_time = newTaskTime;
+    }
 
-  setNewTaskTitle("");
-  setNewTaskEssential(false);
-  setNewTaskCategory("Personal");
-  setNewTaskTime("");
-  setShowForm(false);
+    // Create the task in the backend.
+    const savedInstruction = await addInstruction(instructionData);
+
+    const newTask = {
+      id: savedInstruction.id,
+      title: savedInstruction.title,
+      category: savedInstruction.category || "Personal",
+      time: savedInstruction.scheduled_time || "Anytime",
+      essential: savedInstruction.is_essential ?? false,
+      done: false,
+      skipped: false,
+      icon:
+        (savedInstruction.category || "Personal") === "Personal" ? (
+          <UserRound size={22} />
+        ) : savedInstruction.category === "Nutrition" ? (
+          <Utensils size={22} />
+        ) : savedInstruction.category === "Movement" ? (
+          <Footprints size={22} />
+        ) : (
+          <Moon size={22} />
+        ),
+    };
+
+    setDailyTasks((previousTasks) => [...previousTasks, newTask]);
+
+    setNewTaskTitle("");
+    setNewTaskEssential(false);
+    setNewTaskCategory("Personal");
+    setNewTaskTime("");
+    setShowForm(false);
+  } catch (error) {
+    console.error("Failed to add instruction:", error);
+    alert(error.message || "Could not add the task. Please try again.");
+  }
 }
-
   return (
     <main className={styles.dashboard}>
       <header className={styles.header}>

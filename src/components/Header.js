@@ -2,16 +2,20 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useAuth } from "@/components/auth/AuthProvider";
 import styles from "./Header.module.css";
 
-const navigation = [
+const publicNavigation = [
   { label: "Home", href: "/" },
-  { label: "Who It’s For", href: "/#who-its-for" },
+  { label: "How it works", href: "/#who-its-for" },
   { label: "Features", href: "/#features" },
-  { label: "FAQ", href: "/#faq" },
+];
+
+const authenticatedNavigation = [
+  { label: "Dashboard", href: "/dashboard" },
+  { label: "Habits", href: "/habits" },
+  { label: "Check-in", href: "/daily-plan" },
 ];
 
 const profileItems = [
@@ -24,7 +28,13 @@ const profileItems = [
 
 function getUserName(user) {
   const metadata = user.user_metadata ?? {};
-  const metadataName = [metadata.first_name, metadata.last_name]
+  const firstName = [metadata.first_name, metadata.given_name].find(
+    (part) => typeof part === "string" && part.trim()
+  );
+  const lastName = [metadata.last_name, metadata.family_name].find(
+    (part) => typeof part === "string" && part.trim()
+  );
+  const metadataName = [firstName, lastName]
     .filter((part) => typeof part === "string" && part.trim())
     .join(" ");
 
@@ -35,7 +45,10 @@ function getUserName(user) {
     user.email?.split("@")[0],
   ].find((candidate) => typeof candidate === "string" && candidate.trim());
 
-  return name?.trim() ?? "";
+  return {
+    firstName: firstName?.trim() ?? "",
+    name: name?.trim() ?? "",
+  };
 }
 
 function MenuIcon({ name }) {
@@ -98,36 +111,40 @@ function MenuIcon({ name }) {
 }
 
 export default function Header() {
+  const { user, signOut } = useAuth();
+  const isAuthenticated = Boolean(user);
+  const navigation = isAuthenticated
+    ? authenticatedNavigation
+    : publicNavigation;
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [account, setAccount] = useState(null);
   const [logoutError, setLogoutError] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const profileAreaRef = useRef(null);
-  const supabaseRef = useRef(null);
-  const router = useRouter();
+  const currentAccount = isAuthenticated
+    ? account?.userId === user.id
+      ? account
+      : {
+          userId: user.id,
+          email: user.email ?? "",
+          ...getUserName(user),
+        }
+    : null;
 
   useEffect(() => {
     let active = true;
-    let requestId = 0;
-    const supabase = createClient();
-    supabaseRef.current = supabase;
 
-    async function updateAccount(user) {
-      if (!active) return;
-      const currentRequestId = ++requestId;
+    if (!user) return;
 
-      if (!user) {
-        setAccount(null);
-        setProfileMenuOpen(false);
-        return;
-      }
+    const fallback = getUserName(user);
 
-      const fallbackName = getUserName(user);
-      setAccount({ email: user.email ?? "", name: fallbackName });
-
+    async function loadProfile() {
       try {
-        const response = await fetch("/api/profile");
+        const response = await fetch("/api/profile", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
         if (!response.ok) {
           if (response.status !== 404) {
             console.error("Could not load the signed-in user's profile.");
@@ -139,43 +156,30 @@ export default function Header() {
         const profileName = [data.first_name, data.last_name]
           .filter((part) => typeof part === "string" && part.trim())
           .join(" ");
+        const profileFirstName =
+          typeof data.first_name === "string" && data.first_name.trim()
+            ? data.first_name.trim()
+            : fallback.firstName;
 
-        if (active && currentRequestId === requestId && profileName) {
-          setAccount({ email: data.email ?? user.email ?? "", name: profileName });
+        if (active) {
+          setAccount({
+            userId: user.id,
+            email: data.email ?? user.email ?? "",
+            firstName: profileFirstName,
+            name: profileName || fallback.name,
+          });
         }
       } catch (error) {
         console.error("Could not load the signed-in user's profile.", error);
       }
     }
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      void updateAccount(session?.user ?? null);
-    });
-
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) {
-          console.error("Could not check the current sign-in state.", error);
-          return;
-        }
-        void updateAccount(data.session?.user ?? null);
-      })
-      .catch((error) => {
-        if (active) {
-          console.error("Could not check the current sign-in state.", error);
-        }
-      });
+    void loadProfile();
 
     return () => {
       active = false;
-      supabaseRef.current = null;
-      subscription.unsubscribe();
     };
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     function handlePointerDown(event) {
@@ -216,13 +220,7 @@ export default function Header() {
     setLogoutError("");
 
     try {
-      const supabase = supabaseRef.current;
-      if (!supabase) {
-        throw new Error("The auth client is unavailable.");
-      }
-
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+      await signOut();
     } catch (error) {
       setLogoutError("We couldn’t log you out. Please try again.");
       setIsLoggingOut(false);
@@ -231,8 +229,7 @@ export default function Header() {
     }
 
     closeMenu();
-    router.replace("/signin");
-    router.refresh();
+    setIsLoggingOut(false);
   }
 
   function scrollToWhoItsFor(event) {
@@ -260,8 +257,8 @@ export default function Header() {
       <div className={styles.inner}>
         <Link
           className={styles.brand}
-          href="/"
-          aria-label="Daywell home"
+          href={isAuthenticated ? "/dashboard" : "/"}
+          aria-label={isAuthenticated ? "Daywell dashboard" : "Daywell home"}
           onClick={closeMenu}
         >
           <Image
@@ -282,7 +279,7 @@ export default function Header() {
               href={item.href}
               key={item.label}
               onClick={
-                item.label === "Who It’s For" ? scrollToWhoItsFor : undefined
+                item.label === "How it works" ? scrollToWhoItsFor : undefined
               }
             >
               {item.label}
@@ -292,18 +289,18 @@ export default function Header() {
 
         <div
           className={
-            account
+            isAuthenticated
               ? `${styles.actions} ${styles.actionsAuthenticated}`
               : styles.actions
           }
         >
-          {account ? (
+          {isAuthenticated ? (
             <div className={styles.profileArea} ref={profileAreaRef}>
               <button
                 className={styles.avatarButton}
                 type="button"
                 aria-label={`Open profile menu for ${
-                  account.name || account.email || "your account"
+                  currentAccount.name || currentAccount.email || "your account"
                 }`}
                 aria-expanded={profileMenuOpen}
                 aria-controls="profile-menu"
@@ -312,16 +309,20 @@ export default function Header() {
                   setProfileMenuOpen((open) => !open);
                 }}
               >
-                {account.name ? account.name.charAt(0).toUpperCase() : "?"}
+                {currentAccount.firstName
+                  ? currentAccount.firstName.charAt(0).toUpperCase()
+                  : "?"}
               </button>
               {profileMenuOpen && (
                 <div className={styles.profileDropdown} id="profile-menu">
                   <div className={styles.profileSummary}>
                     <span className={styles.profileName}>
-                      {account.name || account.email}
+                      {currentAccount.name || currentAccount.email}
                     </span>
-                    {account.email && (
-                      <span className={styles.profileEmail}>{account.email}</span>
+                    {currentAccount.email && (
+                      <span className={styles.profileEmail}>
+                        {currentAccount.email}
+                      </span>
                     )}
                     <Link
                       className={styles.profileConditionsLink}
@@ -409,7 +410,7 @@ export default function Header() {
               href={item.href}
               key={item.label}
               onClick={
-                item.label === "Who It’s For"
+                item.label === "How it works"
                   ? scrollToWhoItsFor
                   : closeMenu
               }
@@ -417,7 +418,7 @@ export default function Header() {
               {item.label}
             </Link>
           ))}
-          {!account && (
+          {!isAuthenticated && (
             <div className={styles.mobileActions}>
               <Link
                 className={styles.mobileLogin}

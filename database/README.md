@@ -25,7 +25,7 @@ The scripts contain no passwords, keys or test users.
 | `symptoms` | Shared list of 15 symptoms (read only) |
 | `user_conditions` | The conditions a user picked |
 | `custom_conditions` | Conditions a user typed themselves (private) |
-| `instructions` | A user's routines. `instructions_type` is `schedule` or `tracker`. `is_essential` is used by Light Day Mode. |
+| `instructions` | A user's routines. `instructions_type` is `schedule` or `tracker`. `is_essential` is used by Light Day Mode. `category` is one of `Nutrition`, `Movement`, `Rest` or `Personal` (default `Personal`). |
 | `task_completions` | Done or Skipped for a scheduled instruction on a date (one per instruction per day) |
 | `tracker_logs` | Amounts recorded for tracker instructions |
 | `habit_logs` | One log per habit per day |
@@ -56,6 +56,7 @@ is clear when you read the project:
 - Default `now()` on `profiles.created_at`.
 - `on delete cascade` on `task_completions` and `tracker_logs` (instruction id).
 - `instructions.is_essential` (boolean, default false) for Light Day Mode.
+- `instructions.category` (text, default `Personal`, one of Nutrition, Movement, Rest, Personal) for the category shown in the app.
 - Energy limit 1 to 3 on `daily_checkins.energy_level`.
 - `on delete cascade` on `symptom_logs.checkin_id`.
 

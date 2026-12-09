@@ -83,3 +83,28 @@ export const POST = withErrorHandling(async (req) => {
   if (error) throw error;
   return ok(data);
 });
+
+const deleteQuerySchema = z.object({
+  instruction_id: z.string().uuid("Invalid instruction id"),
+  task_date: z.string().regex(dateRegex, "task_date must be YYYY-MM-DD"),
+});
+
+// Reset a task for a day: removes its Done or Skipped record
+export const DELETE = withErrorHandling(async (req) => {
+  const { supabase } = await requireUser(req);
+  const params = new URL(req.url).searchParams;
+  const f = deleteQuerySchema.parse({
+    instruction_id: params.get("instruction_id") ?? undefined,
+    task_date: params.get("task_date") ?? undefined,
+  });
+
+  const { data, error } = await supabase
+    .from("task_completions")
+    .delete()
+    .eq("instruction_id", f.instruction_id)
+    .eq("task_date", f.task_date)
+    .select("id");
+
+  if (error) throw error;
+  return ok({ deleted: data.length });
+});

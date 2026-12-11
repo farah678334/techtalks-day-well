@@ -26,9 +26,15 @@ function StepHeading({ title, description, onBack }) {
 }
 
 function EmailStep({
+  firstName,
+  lastName,
+  firstNameError,
+  lastNameError,
   email,
   emailError,
   feedback,
+  onFirstNameChange,
+  onLastNameChange,
   onEmailChange,
   onEmailSubmit,
   onGoogleSignUp,
@@ -62,6 +68,72 @@ function EmailStep({
       </div>
 
       <form className={styles.form} noValidate onSubmit={onEmailSubmit}>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="signup-first-name">
+            First name
+          </label>
+          <input
+            aria-describedby={
+              firstNameError ? "signup-first-name-error" : undefined
+            }
+            aria-invalid={Boolean(firstNameError)}
+            autoComplete="given-name"
+            className={
+              firstNameError
+                ? `${styles.input} ${styles.inputInvalid}`
+                : styles.input
+            }
+            id="signup-first-name"
+            maxLength={50}
+            name="first_name"
+            onChange={onFirstNameChange}
+            required
+            value={firstName}
+          />
+          {firstNameError && (
+            <p
+              className={styles.fieldError}
+              id="signup-first-name-error"
+              role="alert"
+            >
+              {firstNameError}
+            </p>
+          )}
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="signup-last-name">
+            Last name
+          </label>
+          <input
+            aria-describedby={
+              lastNameError ? "signup-last-name-error" : undefined
+            }
+            aria-invalid={Boolean(lastNameError)}
+            autoComplete="family-name"
+            className={
+              lastNameError
+                ? `${styles.input} ${styles.inputInvalid}`
+                : styles.input
+            }
+            id="signup-last-name"
+            maxLength={50}
+            name="last_name"
+            onChange={onLastNameChange}
+            required
+            value={lastName}
+          />
+          {lastNameError && (
+            <p
+              className={styles.fieldError}
+              id="signup-last-name-error"
+              role="alert"
+            >
+              {lastNameError}
+            </p>
+          )}
+        </div>
+
         <div className={styles.field}>
           <label className={styles.label} htmlFor="signup-email">
             Email address
@@ -276,6 +348,10 @@ function PasswordStep({
 
 export default function SignupForm() {
   const [step, setStep] = useState("email");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [firstNameError, setFirstNameError] = useState("");
+  const [lastNameError, setLastNameError] = useState("");
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -301,6 +377,18 @@ export default function SignupForm() {
     setFeedback("Google sign-up isn’t connected in this frontend-only demo.");
   }
 
+  function handleFirstNameChange(event) {
+    setFirstName(event.target.value);
+    setFirstNameError("");
+    setFeedback("");
+  }
+
+  function handleLastNameChange(event) {
+    setLastName(event.target.value);
+    setLastNameError("");
+    setFeedback("");
+  }
+
   function handleEmailChange(event) {
     setEmail(event.target.value);
     setEmailError("");
@@ -310,7 +398,24 @@ export default function SignupForm() {
   function handleEmailSubmit(event) {
     event.preventDefault();
     const emailInput = event.currentTarget.elements.namedItem("email");
+    const firstNameInput =
+      event.currentTarget.elements.namedItem("first_name");
+    const lastNameInput = event.currentTarget.elements.namedItem("last_name");
+    const normalizedFirstName = firstName.trim();
+    const normalizedLastName = lastName.trim();
     const normalizedEmail = email.trim();
+
+    if (!normalizedFirstName) {
+      setFirstNameError("Enter your first name.");
+      firstNameInput.focus();
+      return;
+    }
+
+    if (!normalizedLastName) {
+      setLastNameError("Enter your last name.");
+      lastNameInput.focus();
+      return;
+    }
 
     if (!normalizedEmail) {
       setEmailError("Enter your email address.");
@@ -324,6 +429,10 @@ export default function SignupForm() {
       return;
     }
 
+    setFirstName(normalizedFirstName);
+    setLastName(normalizedLastName);
+    setFirstNameError("");
+    setLastNameError("");
     setEmail(normalizedEmail);
     setEmailError("");
     setFeedback("");
@@ -381,6 +490,12 @@ export default function SignupForm() {
       const { data, error } = await createClient().auth.signUp({
         email,
         password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+          },
+        },
       });
 
       if (error) {
@@ -438,9 +553,15 @@ export default function SignupForm() {
       <div className={styles.stepPanel} key={step}>
         {step === "email" && (
           <EmailStep
+            firstName={firstName}
+            lastName={lastName}
+            firstNameError={firstNameError}
+            lastNameError={lastNameError}
             email={email}
             emailError={emailError}
             feedback={feedback}
+            onFirstNameChange={handleFirstNameChange}
+            onLastNameChange={handleLastNameChange}
             onEmailChange={handleEmailChange}
             onEmailSubmit={handleEmailSubmit}
             onGoogleSignUp={handleGoogleSignUp}

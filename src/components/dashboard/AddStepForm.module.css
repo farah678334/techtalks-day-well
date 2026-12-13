@@ -1,0 +1,132 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--foreground);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.input,
+.timeInput {
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.timeInput {
+  max-width: 10rem;
+}
+
+.input:focus,
+.timeInput:focus,
+.chip:focus-visible,
+.chipActive:focus-visible,
+.submit:focus-visible,
+.checkbox:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.timeLabel {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.buttonRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip,
+.chipActive {
+  padding: 0.5rem 0.9rem;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.chip {
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.chipActive {
+  color: var(--foreground);
+  background: var(--soft-accent);
+  border-color: var(--primary-accent);
+  font-weight: 600;
+}
+
+.essentialRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.checkbox {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.2rem;
+  accent-color: var(--primary-accent);
+}
+
+.essentialLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  cursor: pointer;
+}
+
+.essentialTitle {
+  font-weight: 600;
+}
+
+.helper {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.submit {
+  align-self: flex-start;
+  padding: 0.7rem 1.4rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--surface);
+  background: var(--primary-accent);
+  border: none;
+  border-radius: 10px;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

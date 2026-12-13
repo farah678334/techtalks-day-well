@@ -5,6 +5,21 @@ import { X } from "lucide-react";
 import styles from "./TaskEditorPanel.module.css";
 
 const CATEGORIES = ["Nutrition", "Movement", "Rest", "Personal"];
+const WEEKDAYS = [
+  { value: 0, label: "Sunday" },
+  { value: 1, label: "Monday" },
+  { value: 2, label: "Tuesday" },
+  { value: 3, label: "Wednesday" },
+  { value: 4, label: "Thursday" },
+  { value: 5, label: "Friday" },
+  { value: 6, label: "Saturday" },
+];
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+
+function getLocalDateString() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
 export default function TaskEditorPanel({
   task,
@@ -15,14 +30,31 @@ export default function TaskEditorPanel({
 }) {
   const dialogRef = useRef(null);
   const titleRef = useRef(null);
+  const weekdayGridRef = useRef(null);
+  const dateRef = useRef(null);
+  const initialRepeatDays =
+    Array.isArray(task?.repeatDays) && task.repeatDays.length > 0
+      ? [...task.repeatDays].sort((a, b) => a - b)
+      : EVERY_DAY;
   const [title, setTitle] = useState(task?.title ?? "");
   const [category, setCategory] = useState(task?.category ?? "Personal");
   const [time, setTime] = useState(task?.time ?? "");
   const [isEssential, setIsEssential] = useState(
     Boolean(task?.isEssential)
   );
+  const [scheduleMode, setScheduleMode] = useState(() => {
+    if (task?.scheduledDate) return "date";
+    return EVERY_DAY.every((day) => initialRepeatDays.includes(day))
+      ? "everyday"
+      : "days";
+  });
+  const [repeatDays, setRepeatDays] = useState(initialRepeatDays);
+  const [scheduledDate, setScheduledDate] = useState(
+    task?.scheduledDate ?? ""
+  );
   const [validationError, setValidationError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const todayDate = getLocalDateString();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -40,6 +72,15 @@ export default function TaskEditorPanel({
     if (actionError) clearActionError();
   }
 
+  function toggleRepeatDay(day) {
+    setRepeatDays((selectedDays) =>
+      selectedDays.includes(day)
+        ? selectedDays.filter((selectedDay) => selectedDay !== day)
+        : [...selectedDays, day].sort((a, b) => a - b)
+    );
+    clearErrors();
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     const trimmedTitle = title.trim();
@@ -47,6 +88,18 @@ export default function TaskEditorPanel({
     if (!trimmedTitle) {
       setValidationError("Enter a title for this step.");
       titleRef.current?.focus();
+      return;
+    }
+
+    if (scheduleMode === "days" && repeatDays.length === 0) {
+      setValidationError("Choose at least one day.");
+      weekdayGridRef.current?.querySelector("input")?.focus();
+      return;
+    }
+
+    if (scheduleMode === "date" && (!scheduledDate || scheduledDate < todayDate)) {
+      setValidationError("Choose today or a future date.");
+      dateRef.current?.focus();
       return;
     }
 
@@ -58,6 +111,11 @@ export default function TaskEditorPanel({
         category,
         time,
         isEssential,
+        repeatDays:
+          scheduleMode === "days"
+            ? [...repeatDays].sort((a, b) => a - b)
+            : EVERY_DAY,
+        scheduledDate: scheduleMode === "date" ? scheduledDate : null,
       });
       if (saved) onClose();
     } finally {
@@ -99,7 +157,7 @@ export default function TaskEditorPanel({
 
         <form className={styles.form} onSubmit={handleSubmit}>
           <label className={styles.field}>
-            <span>Title <span aria-hidden="true">*</span></span>
+            <span>Step name <span aria-hidden="true">*</span></span>
             <input
               ref={titleRef}
               autoComplete="off"
@@ -111,7 +169,7 @@ export default function TaskEditorPanel({
                 setTitle(event.target.value);
                 clearErrors();
               }}
-              placeholder="What would you like to do?"
+              placeholder="e.g. Eat a healthy breakfast"
             />
           </label>
 
@@ -132,6 +190,96 @@ export default function TaskEditorPanel({
               ))}
             </select>
           </label>
+
+          <fieldset className={styles.scheduleSection}>
+            <legend>When would you like to do this?</legend>
+            <div className={styles.scheduleModes}>
+              {[
+                { value: "everyday", label: "Every day" },
+                { value: "days", label: "Choose days" },
+                { value: "date", label: "One specific date" },
+              ].map((mode) => (
+                <label
+                  className={`${styles.scheduleMode} ${
+                    scheduleMode === mode.value
+                      ? styles.scheduleModeSelected
+                      : ""
+                  }`}
+                  key={mode.value}
+                >
+                  <input
+                    type="radio"
+                    name="schedule-mode"
+                    value={mode.value}
+                    checked={scheduleMode === mode.value}
+                    disabled={isSaving}
+                    onChange={() => {
+                      setScheduleMode(mode.value);
+                      clearErrors();
+                    }}
+                  />
+                  <span>{mode.label}</span>
+                </label>
+              ))}
+            </div>
+
+            {scheduleMode === "days" && (
+              <fieldset
+                className={styles.weekdayFieldset}
+                aria-invalid={validationError === "Choose at least one day."}
+                aria-describedby={
+                  validationError === "Choose at least one day."
+                    ? "editor-error"
+                    : undefined
+                }
+              >
+                <legend>Choose one or more days</legend>
+                <div
+                  className={styles.weekdayGrid}
+                  ref={weekdayGridRef}
+                >
+                  {WEEKDAYS.map(({ value, label }) => (
+                    <label className={styles.weekdayOption} key={value}>
+                      <input
+                        type="checkbox"
+                        value={value}
+                        checked={repeatDays.includes(value)}
+                        disabled={isSaving}
+                        onChange={() => toggleRepeatDay(value)}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {scheduleMode === "date" && (
+              <label className={styles.field}>
+                <span>Choose date</span>
+                <input
+                  ref={dateRef}
+                  type="date"
+                  required
+                  min={todayDate}
+                  value={scheduledDate}
+                  disabled={isSaving}
+                  aria-invalid={
+                    validationError === "Choose today or a future date."
+                  }
+                  aria-describedby={
+                    validationError === "Choose today or a future date."
+                      ? "editor-error"
+                      : undefined
+                  }
+                  onChange={(event) => {
+                    setScheduledDate(event.target.value);
+                    clearErrors();
+                  }}
+                />
+              </label>
+            )}
+          </fieldset>
 
           <label className={styles.field}>
             <span>Time <span className={styles.optional}>Optional</span></span>
@@ -171,7 +319,7 @@ export default function TaskEditorPanel({
           </label>
 
           {(validationError || actionError) && (
-            <p className={styles.error} role="alert">
+            <p className={styles.error} id="editor-error" role="alert">
               {validationError || actionError}
             </p>
           )}

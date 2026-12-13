@@ -1,27 +1,27 @@
 .panel {
   position: fixed;
-  inset: 0 auto 0 0;
-  width: min(460px, 100vw);
+  inset: 0;
+  width: min(560px, calc(100vw - 40px));
   max-width: none;
-  height: 100dvh;
-  max-height: 100dvh;
-  margin: 0;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
   padding: 0;
   overflow-y: auto;
-  border: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
   background: var(--surface);
   color: var(--foreground);
-  box-shadow: 12px 0 40px color-mix(in srgb, var(--foreground) 12%, transparent);
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--foreground) 18%, transparent);
+  overscroll-behavior: contain;
 }
 
 .panel::backdrop {
-  background: color-mix(in srgb, var(--foreground) 32%, transparent);
+  background: color-mix(in srgb, var(--foreground) 28%, transparent);
   backdrop-filter: blur(2px);
 }
 
 .panelContent {
   display: flex;
-  min-height: 100%;
   flex-direction: column;
   padding: 30px;
 }
@@ -87,8 +87,8 @@
 .form {
   display: grid;
   align-content: start;
-  gap: 22px;
-  padding-top: 26px;
+  gap: 20px;
+  padding-top: 22px;
 }
 
 .field {
@@ -119,6 +119,136 @@
 .field input:disabled,
 .field select:disabled {
   opacity: 0.7;
+}
+
+.scheduleSection {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.scheduleSection > legend {
+  margin-bottom: 12px;
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.scheduleModes {
+  display: grid;
+  gap: 8px;
+}
+
+.scheduleMode {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.scheduleMode:hover {
+  border-color: var(--primary-accent);
+}
+
+.scheduleModeSelected {
+  border-color: var(--primary-accent);
+  background: color-mix(in srgb, var(--soft-accent) 42%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--primary-accent);
+}
+
+.scheduleMode input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--primary-emphasis);
+}
+
+.scheduleMode input:focus-visible,
+.weekdayOption input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.weekdayFieldset {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.weekdayFieldset > legend {
+  padding: 0 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.weekdayGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.weekdayOption {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.weekdayOption input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.weekdayOption > span {
+  display: grid;
+  min-height: 40px;
+  place-items: center;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  transition: border-color 150ms ease, background-color 150ms ease,
+    color 150ms ease;
+}
+
+.weekdayOption input:checked + span {
+  border-color: var(--primary-accent);
+  background: color-mix(in srgb, var(--soft-accent) 48%, var(--surface));
+  color: var(--primary-emphasis);
+  box-shadow: inset 0 0 0 1px var(--primary-accent);
+}
+
+.weekdayOption input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.weekdayOption:hover > span {
+  border-color: var(--primary-accent);
 }
 
 .optional {
@@ -239,18 +369,39 @@
 
 @media (max-width: 600px) {
   .panel {
-    width: 100vw;
-    border-radius: 0;
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
   }
 
   .panelContent {
-    padding: 22px 18px;
+    padding: 22px 17px;
+  }
+
+  .form {
+    gap: 18px;
+    padding-top: 18px;
+  }
+
+  .weekdayFieldset {
+    padding: 11px 9px;
+  }
+
+  .weekdayGrid {
+    gap: 6px;
+  }
+
+  .weekdayOption > span {
+    min-height: 42px;
+    font-size: 11px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .switchTrack,
-  .switchTrack > span {
+  .switchTrack > span,
+  .scheduleMode,
+  .weekdayOption > span {
     transition: none;
   }
 }

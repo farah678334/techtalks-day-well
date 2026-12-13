@@ -23,6 +23,15 @@ const ENERGY_LEVELS = [
   { value: 3, label: "Energized", Icon: Sun },
 ];
 
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 const TIME_GROUPS = ["Morning", "Afternoon", "Evening", "Anytime"];
 
 function getTodayLabel() {
@@ -42,6 +51,35 @@ function subscribeToDateChange(callback) {
     now.getDate() + 1
   );
   const timeout = window.setTimeout(callback, tomorrow.getTime() - now.getTime());
+  return () => window.clearTimeout(timeout);
+}
+
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+function subscribeToGreetingChange(callback) {
+  let timeout;
+
+  function scheduleNextChange() {
+    const now = new Date();
+    const nextHour = now.getHours() < 12 ? 12 : now.getHours() < 18 ? 18 : 24;
+    const nextChange = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      nextHour
+    );
+    timeout = window.setTimeout(() => {
+      callback();
+      scheduleNextChange();
+    }, Math.max(1, nextChange.getTime() - now.getTime()));
+  }
+
+  scheduleNextChange();
   return () => window.clearTimeout(timeout);
 }
 
@@ -76,6 +114,31 @@ function formatWeekDate(date) {
   }).format(new Date(`${date}T12:00:00`));
 }
 
+function formatWeekdayList(days) {
+  const names = days.map((day) => WEEKDAY_NAMES[day]);
+  if (names.length < 2) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+}
+
+function getOffDayScheduleMessage({ repeatDays, scheduledDate }) {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  if (scheduledDate) {
+    if (scheduledDate === today) return "";
+    const formattedDate = new Intl.DateTimeFormat("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }).format(new Date(`${scheduledDate}T12:00:00`));
+    return `Your step has been scheduled for ${formattedDate}. It will appear in Today’s Steps on that date.`;
+  }
+
+  if (repeatDays.includes(now.getDay())) return "";
+  return `Your step has been saved for ${formatWeekdayList(repeatDays)}. It will appear in Today’s Steps on those days.`;
+}
+
 function DashboardPage() {
   const {
     loading,
@@ -97,14 +160,24 @@ function DashboardPage() {
   } = useDashboard();
   const [showAllTasks, setShowAllTasks] = useState(false);
   const [panel, setPanel] = useState(null);
+  const [scheduleNotice, setScheduleNotice] = useState("");
   const todayLabel = useSyncExternalStore(
     subscribeToDateChange,
     getTodayLabel,
     () => ""
   );
+  const timeGreeting = useSyncExternalStore(
+    subscribeToGreetingChange,
+    getTimeGreeting,
+    () => ""
+  );
 
   const isLightDay = energy === 1;
   const hiddenTaskCount = tasks.filter((task) => !task.isEssential).length;
+  const essentialTasks = tasks.filter((task) => task.isEssential);
+  const allEssentialStepsDone =
+    essentialTasks.length > 0 &&
+    essentialTasks.every((task) => task.status === "done");
   const displayedTasks =
     isLightDay && !showAllTasks
       ? tasks.filter((task) => task.isEssential)
@@ -129,19 +202,25 @@ function DashboardPage() {
 
   function openAddPanel() {
     clearActionError();
+    setScheduleNotice("");
     setPanel({ mode: "add" });
   }
 
   function openEditPanel(task) {
     clearActionError();
+    setScheduleNotice("");
     setPanel({ mode: "edit", task });
   }
 
   async function savePanelTask(values) {
-    if (panel?.mode === "edit") {
-      return editTask(panel.task.id, values);
+    const saved =
+      panel?.mode === "edit"
+        ? await editTask(panel.task.id, values)
+        : await addTask(values);
+    if (saved) {
+      setScheduleNotice(getOffDayScheduleMessage(values));
     }
-    return addTask(values);
+    return saved;
   }
 
   function confirmDelete(task) {
@@ -200,7 +279,8 @@ function DashboardPage() {
           <div className={styles.greeting}>
             <p className={styles.eyebrow}>YOUR DAYWELL DASHBOARD</p>
             <h1>
-              Good morning{firstName ? `, ${firstName}` : ""}.
+              {timeGreeting}
+              {firstName ? `, ${firstName}` : ""}.
             </h1>
             <p className={styles.supportingText}>
               Small steps count. Start where you are.
@@ -262,6 +342,16 @@ function DashboardPage() {
                 {showAllTasks ? "Show essential only" : "Show all"}
               </button>
             )}
+          </div>
+        )}
+
+        {scheduleNotice && !panel && (
+          <div className={styles.lightDayBanner} role="status">
+            <CheckCircle2 size={18} aria-hidden="true" />
+            <p>
+              <strong>Step scheduled</strong>
+              <span>{scheduleNotice}</span>
+            </p>
           </div>
         )}
 
@@ -459,9 +549,13 @@ function DashboardPage() {
                   <div className={styles.noActiveTasks}>
                     <CheckCircle2 size={22} aria-hidden="true" />
                     <p>
-                      {isLightDay && !showAllTasks
-                        ? "No essential steps are visible. You can show the full list above."
-                        : "You’re all caught up for now."}
+                      {isLightDay && allEssentialStepsDone
+                        ? "All your essential steps are done. Nice work!"
+                        : isLightDay && !showAllTasks && essentialTasks.length === 0
+                          ? "No essential steps are set for today. Show all to view your full routine."
+                          : isLightDay && !showAllTasks
+                            ? "No essential steps are visible. You can show the full list above."
+                            : "You’re all caught up for now."}
                     </p>
                   </div>
                 )}

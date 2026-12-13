@@ -1,6 +1,7 @@
 import "./globals.css";
 import AuthProvider from "../components/auth/AuthProvider";
 import Header from "../components/Header";
+import RouteProtection from "../components/auth/RouteProtection";
 
 export const metadata = {
   title: "Day Well",
@@ -13,7 +14,7 @@ export default function RootLayout({ children }) {
       <body>
         <AuthProvider>
           <Header />
-          {children}
+          <RouteProtection>{children}</RouteProtection>
         </AuthProvider>
       </body>
     </html>

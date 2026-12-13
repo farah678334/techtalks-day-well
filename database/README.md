@@ -5,7 +5,7 @@ Supabase project. Run them in the Supabase **SQL Editor**, in this order:
 
 | Order | File | What it does |
 |---|---|---|
-| 1 | `01_tables.sql` | Creates the 11 tables with their keys and rules |
+| 1 | `01_tables.sql` | Creates the 12 tables with their keys and rules |
 | 2 | `02_rls_policies.sql` | Turns on Row Level Security and sets who can do what |
 | 3 | `03_profile_trigger.sql` | Creates a profile automatically when a user signs up |
 | 4 | `04_seed_conditions_symptoms.sql` | Adds the 19 conditions and 15 symptoms |
@@ -31,6 +31,7 @@ The scripts contain no passwords, keys or test users.
 | `habit_logs` | One log per habit per day |
 | `daily_checkins` | One check-in per user per day. `energy_level` is 1 (Low), 2 (Okay) or 3 (Good). No mood. |
 | `symptom_logs` | A symptom added to a check-in. Owned through the check-in (no `user_id`). |
+| `goals` | A user's own goals for the Add a Goal page: `title`, optional `target` and `end_date`, and `status` (`Active` or `Done`, default `Active`). |
 
 ## Privacy rules (RLS)
 
@@ -44,6 +45,7 @@ The scripts contain no passwords, keys or test users.
 
 - Deleting an instruction also deletes its task completions and tracker logs.
 - Deleting a check-in also deletes its symptom logs.
+- Deleting an account also deletes its goals (`on delete cascade` on `goals.user_id`).
 - The same symptom can be added to a check-in only once.
 - Sign up should send `first_name` and `last_name` in `options.data`. If it does
   not, the profile names start empty and are edited with `PATCH /api/profile`.
@@ -59,6 +61,7 @@ is clear when you read the project:
 - `instructions.category` (text, default `Personal`, one of Nutrition, Movement, Rest, Personal) for the category shown in the app.
 - Energy limit 1 to 3 on `daily_checkins.energy_level`.
 - `on delete cascade` on `symptom_logs.checkin_id`.
+- `goals` table (own rows only, `user_id` with `on delete cascade`, status check).
 
 ## Note
 

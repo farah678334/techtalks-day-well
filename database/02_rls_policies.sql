@@ -26,6 +26,7 @@ grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update, delete on
   public.custom_conditions,
   public.daily_checkins,
+  public.goals,
   public.habit_logs,
   public.instructions,
   public.symptom_logs,
@@ -48,6 +49,7 @@ alter table public.tracker_logs      enable row level security;
 alter table public.habit_logs        enable row level security;
 alter table public.daily_checkins    enable row level security;
 alter table public.symptom_logs      enable row level security;
+alter table public.goals             enable row level security;
 
 -- ---------------------------------------------------------------
 -- Shared lists (read only)
@@ -98,6 +100,11 @@ create policy habit_logs_own on public.habit_logs
   with check (user_id = (select auth.uid()));
 
 create policy daily_checkins_own on public.daily_checkins
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+create policy goals_own on public.goals
   for all to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));

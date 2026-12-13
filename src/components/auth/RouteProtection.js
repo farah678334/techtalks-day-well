@@ -9,6 +9,7 @@ const PUBLIC_ROUTES = new Set([
   "/signin",
   "/signup",
   "/forgot-password",
+  "/reset-password",
 ]);
 
 export default function RouteProtection({ children }) {

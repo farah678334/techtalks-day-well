@@ -60,6 +60,7 @@ function mapInstructionToTask(instruction) {
   return {
     id: instruction.id,
     title: instruction.title,
+    type: instruction.instructions_type,
     category: instruction.category || "Personal",
     time: instruction.scheduled_time || "",
     essential: instruction.is_essential ?? false,

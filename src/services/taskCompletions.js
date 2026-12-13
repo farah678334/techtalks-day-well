@@ -55,3 +55,14 @@ export async function deleteTaskCompletion(instructionId, taskDate) {
     }
   );
 }
+
+export async function getTaskCompletions(date) {
+  const data = await request(
+    `/api/task-completions?date=${encodeURIComponent(date)}`,
+    { method: "GET" }
+  );
+  if (!Array.isArray(data)) {
+    throw new Error("The task completions response was invalid.");
+  }
+  return data;
+}

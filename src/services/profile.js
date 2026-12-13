@@ -44,9 +44,12 @@ function requireProfile(data) {
     throw new Error("The profile response was invalid.");
   }
 
-  return {
+   return {
     first_name: data.first_name ?? "",
     last_name: data.last_name ?? "",
+    age: data.age ?? null,
+    gender: data.gender ?? null,
+    theme: data.theme === "dark" ? "dark" : "light",
   };
 }
 

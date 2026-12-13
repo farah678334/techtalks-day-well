@@ -66,6 +66,8 @@ function mapInstructionToTask(instruction) {
     essential: instruction.is_essential ?? false,
     done: false,
     skipped: false,
+    repeatDays: instruction.repeat_days ?? [0, 1, 2, 3, 4, 5, 6],
+    scheduledDate: instruction.scheduled_date ?? null,
   };
 }
 

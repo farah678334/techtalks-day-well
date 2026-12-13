@@ -5,6 +5,11 @@ import { ok } from "@/lib/api/response";
 import { withErrorHandling } from "@/lib/api/handler";
 
 const timeRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+const repeatDaysSchema = z
+  .array(z.number().int().min(0).max(6))
+  .min(1, "Pick at least one day")
+  .refine((d) => new Set(d).size === d.length, "Days must not repeat");
+const dateSchema = z.iso.date("Use YYYY-MM-DD format");
 const idSchema = z.string().uuid("Invalid instruction id");
 
 const updateSchema = z
@@ -17,6 +22,8 @@ const updateSchema = z
     target_unit: z.string().trim().nullable().optional(),
     is_essential: z.boolean().optional(),
     category: z.enum(["Nutrition", "Movement", "Rest", "Personal"]).optional(),
+    repeat_days: repeatDaysSchema.optional(),
+    scheduled_date: dateSchema.nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, {
     message: "Send at least one field to update",

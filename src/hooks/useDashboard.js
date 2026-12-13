@@ -22,6 +22,21 @@ function todayString() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+// 0 = Sunday ... 6 = Saturday, for a YYYY-MM-DD text.
+function weekdayOf(dateText) {
+  const [y, m, d] = dateText.split("-").map(Number);
+  return new Date(y, m - 1, d).getDay();
+}
+
+// A step shows today if it is set for this exact date,
+// or if it repeats on today's weekday.
+function isForToday(task, today) {
+  if (task.scheduledDate) return task.scheduledDate === today;
+  return task.repeatDays.includes(weekdayOf(today));
+}
+
 function errorMessage(error) {
   return error instanceof Error ? error.message : "Please try again.";
 }
@@ -35,6 +50,8 @@ function toTask(x, status = "pending") {
     category: x.category || "Personal",
     time: String(x.time ?? x.scheduled_time ?? "").slice(0, 5),
     isEssential: Boolean(x.essential ?? x.is_essential ?? false),
+    repeatDays: x.repeatDays ?? x.repeat_days ?? ALL_DAYS,
+    scheduledDate: x.scheduledDate ?? x.scheduled_date ?? null,
     status,
   };
 }
@@ -48,13 +65,17 @@ function toTask(x, status = "pending") {
 //   clearActionError(),
 //   firstName,               // string
 //   energy,                  // 1 | 2 | 3 | null   (1 Drained, 2 Steady, 3 Energized)
-//   tasks,                   // [{ id, title, category, time: "HH:MM" | "", isEssential, status }]
+//   tasks,                   // only the steps for TODAY:
+//                            // [{ id, title, category, time: "HH:MM" | "", isEssential,
+//                            //    repeatDays: [0..6] (0 = Sunday), scheduledDate: "YYYY-MM-DD" | null,
+//                            //    status }]
 //                            //   status: "pending" | "done" | "skipped"
 //   weekly,                  // result of getWeeklyProgress(), or null
 //   setEnergy(level),
-//   addTask({ title, category, time, isEssential }),
+//   addTask({ title, category, time, isEssential, repeatDays, scheduledDate }),
 //   markDone(id), markSkipped(id), markPending(id),
-//   editTask(id, { title, category, time, isEssential }),
+//   editTask(id, { title, category, time, isEssential, repeatDays, scheduledDate }),
+//     repeatDays: list of 0..6 (Every day = [0,1,2,3,4,5,6]); scheduledDate: "YYYY-MM-DD" or null
 //   removeTask(id),
 //   reload(),
 // }
@@ -103,6 +124,7 @@ export default function useDashboard() {
           instructions
             .filter((x) => x.type !== "tracker")
             .map((x) => toTask(x, statusById.get(x.id) ?? "pending"))
+            .filter((t) => isForToday(t, today))
         );
         setEnergyState(checkins[0]?.energy_level ?? null);
         setFirstName(profile.first_name);
@@ -192,7 +214,14 @@ export default function useDashboard() {
   );
 
   const addTask = useCallback(
-    async ({ title, category = "Personal", time = "", isEssential = false }) => {
+    async ({
+      title,
+      category = "Personal",
+      time = "",
+      isEssential = false,
+      repeatDays,
+      scheduledDate,
+    }) => {
       setActionError(null);
       try {
         const created = await addInstruction({
@@ -201,8 +230,14 @@ export default function useDashboard() {
           category,
           is_essential: Boolean(isEssential),
           ...(time ? { scheduled_time: time } : {}),
+          ...(repeatDays ? { repeat_days: repeatDays } : {}),
+          ...(scheduledDate ? { scheduled_date: scheduledDate } : {}),
         });
-        setTasks((list) => [toTask(created), ...list]);
+        const task = toTask(created);
+        // A step for another day is saved, but it does not show today.
+        if (isForToday(task, today)) {
+          setTasks((list) => [task, ...list]);
+        }
         refreshWeekly();
         return true;
       } catch (addError) {
@@ -210,36 +245,51 @@ export default function useDashboard() {
         return false;
       }
     },
-    [refreshWeekly]
+    [refreshWeekly, today]
   );
 
   const editTask = useCallback(
-    async (id, { title, category, time, isEssential }) => {
+    async (
+      id,
+      { title, category, time, isEssential, repeatDays, scheduledDate }
+    ) => {
       const updates = {};
       if (title !== undefined) updates.title = title.trim();
       if (category !== undefined) updates.category = category;
       if (time !== undefined) updates.scheduled_time = time || null;
       if (isEssential !== undefined) updates.is_essential = Boolean(isEssential);
+      if (repeatDays !== undefined) updates.repeat_days = repeatDays;
+      if (scheduledDate !== undefined) {
+        updates.scheduled_date = scheduledDate || null;
+      }
 
       const before = tasksRef.current;
       setActionError(null);
       setTasks(
-        before.map((t) =>
-          t.id === id
-            ? {
-                ...t,
-                ...(title !== undefined && { title: title.trim() }),
-                ...(category !== undefined && { category }),
-                ...(time !== undefined && { time }),
-                ...(isEssential !== undefined && {
-                  isEssential: Boolean(isEssential),
-                }),
-              }
-            : t
-        )
+        before
+          .map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  ...(title !== undefined && { title: title.trim() }),
+                  ...(category !== undefined && { category }),
+                  ...(time !== undefined && { time }),
+                  ...(isEssential !== undefined && {
+                    isEssential: Boolean(isEssential),
+                  }),
+                  ...(repeatDays !== undefined && { repeatDays }),
+                  ...(scheduledDate !== undefined && {
+                    scheduledDate: scheduledDate || null,
+                  }),
+                }
+              : t
+          )
+          // If the step was moved to another day, it leaves today's list.
+          .filter((t) => isForToday(t, today))
       );
       try {
         await updateInstruction(id, updates);
+        refreshWeekly();
         return true;
       } catch (editError) {
         setTasks(before);
@@ -247,7 +297,7 @@ export default function useDashboard() {
         return false;
       }
     },
-    []
+    [refreshWeekly, today]
   );
 
   const removeTask = useCallback(

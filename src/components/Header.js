@@ -14,6 +14,12 @@ const navigation = [
   { label: "FAQ", href: "/#faq" },
 ];
 
+const authenticatedNavigation = [
+  { label: "Dashboard", href: "/dashboard" },
+  { label: "Habits", href: "/habits" },
+  { label: "Daily Check-in", href: "/daily-checkin" },
+];
+
 const profileItems = [
   { label: "Daily Check-in", href: "/daily-checkin", icon: "checkin" },
   { label: "Reminders", href: "/reminders", icon: "reminders" },
@@ -113,6 +119,9 @@ export default function Header() {
   const profileAreaRef = useRef(null);
   const supabaseRef = useRef(null);
   const router = useRouter();
+  const visibleNavigation = account
+    ? authenticatedNavigation
+    : navigation;
 
   useEffect(() => {
     let active = true;
@@ -290,7 +299,7 @@ export default function Header() {
         </Link>
 
         <nav className={styles.desktopNav} aria-label="Primary navigation">
-          {navigation.map((item) => (
+          {visibleNavigation.map((item) => (
             <Link
               className={styles.navLink}
               href={item.href}
@@ -417,7 +426,7 @@ export default function Header() {
         aria-label="Mobile navigation"
       >
         <div className={styles.mobileLinks}>
-          {navigation.map((item) => (
+          {visibleNavigation.map((item) => (
             <Link
               className={styles.mobileLink}
               href={item.href}

@@ -87,7 +87,7 @@ export default function useDashboard() {
             getInstructions(),
             getTaskCompletions(today),
             getDailyCheckins(today),
-            getProfile(),
+            getProfile().catch(() => ({ first_name: "" })),
           ]);
 
         if (!active) return;

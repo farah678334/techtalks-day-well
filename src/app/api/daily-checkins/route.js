@@ -4,7 +4,7 @@ import { ok } from "@/lib/api/response";
 import { withErrorHandling } from "@/lib/api/handler";
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-const columns = "id, checkin_date, energy_level, notes, created_at";
+const columns = "id, checkin_date, energy_level, mood_level, mood_tags, notes, created_at";
 
 // Matches the database rule daily_checkins_energy_level_check (1 to 3)
 const MAX_ENERGY = 3;
@@ -15,12 +15,25 @@ const energySchema = z
   .min(1, `energy_level must be from 1 to ${MAX_ENERGY}`)
   .max(MAX_ENERGY, `energy_level must be from 1 to ${MAX_ENERGY}`);
 
+const moodSchema = z
+  .number({ message: "mood_level must be a number from 1 to 5" })
+  .int("mood_level must be a whole number from 1 to 5")
+  .min(1, "mood_level must be from 1 to 5")
+  .max(5, "mood_level must be from 1 to 5");
+
+const moodTagsSchema = z
+  .array(z.string().trim().min(1, "A mood tag cannot be empty").max(30, "A mood tag is too long"))
+  .max(10, "Choose up to 10 mood tags")
+  .refine((tags) => new Set(tags).size === tags.length, "Mood tags must not repeat");
+
 const bodySchema = z.object({
   checkin_date: z
     .string({ message: "checkin_date is required" })
     .regex(dateRegex, "checkin_date must be YYYY-MM-DD"),
   energy_level: energySchema.nullable().optional(),
   notes: z.string().trim().max(1000, "notes is too long").nullable().optional(),
+  mood_level: moodSchema.nullable().optional(),
+  mood_tags: moodTagsSchema.optional(),
 });
 
 const querySchema = z.object({

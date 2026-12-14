@@ -1,0 +1,407 @@
+.panel {
+  position: fixed;
+  inset: 0;
+  width: min(560px, calc(100vw - 40px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--foreground) 18%, transparent);
+  overscroll-behavior: contain;
+}
+
+.panel::backdrop {
+  background: color-mix(in srgb, var(--foreground) 28%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.panelContent {
+  display: flex;
+  flex-direction: column;
+  padding: 30px;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.eyebrow {
+  margin-bottom: 7px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.panelHeader h2 {
+  color: var(--foreground);
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.closeButton {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.closeButton:hover,
+.cancelButton:hover {
+  background: color-mix(in srgb, var(--soft-accent) 55%, var(--surface));
+}
+
+.closeButton:focus-visible,
+.saveButton:focus-visible,
+.cancelButton:focus-visible,
+.field input:focus-visible,
+.field select:focus-visible,
+.switchInput:focus-visible + .switchTrack {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.closeButton:disabled,
+.saveButton:disabled,
+.cancelButton:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.form {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  padding-top: 22px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.field > span > span:first-child {
+  color: var(--muted-foreground);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 15px;
+}
+
+.field input:disabled,
+.field select:disabled {
+  opacity: 0.7;
+}
+
+.scheduleSection {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.scheduleSection > legend {
+  margin-bottom: 12px;
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.scheduleModes {
+  display: grid;
+  gap: 8px;
+}
+
+.scheduleMode {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.scheduleMode:hover {
+  border-color: var(--primary-accent);
+}
+
+.scheduleModeSelected {
+  border-color: var(--primary-accent);
+  background: color-mix(in srgb, var(--soft-accent) 42%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--primary-accent);
+}
+
+.scheduleMode input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--primary-emphasis);
+}
+
+.scheduleMode input:focus-visible,
+.weekdayOption input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.weekdayFieldset {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.weekdayFieldset > legend {
+  padding: 0 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.weekdayGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.weekdayOption {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.weekdayOption input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.weekdayOption > span {
+  display: grid;
+  min-height: 40px;
+  place-items: center;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  transition: border-color 150ms ease, background-color 150ms ease,
+    color 150ms ease;
+}
+
+.weekdayOption input:checked + span {
+  border-color: var(--primary-accent);
+  background: color-mix(in srgb, var(--soft-accent) 48%, var(--surface));
+  color: var(--primary-emphasis);
+  box-shadow: inset 0 0 0 1px var(--primary-accent);
+}
+
+.weekdayOption input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.weekdayOption:hover > span {
+  border-color: var(--primary-accent);
+}
+
+.optional {
+  margin-left: 5px;
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.essentialField {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--background) 65%, var(--surface));
+  cursor: pointer;
+}
+
+.essentialCopy {
+  display: grid;
+  gap: 4px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.helper {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.switchInput {
+  position: absolute;
+  right: 16px;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switchTrack {
+  display: flex;
+  width: 48px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted-foreground) 35%, var(--border));
+  transition: background-color 150ms ease;
+}
+
+.switchTrack > span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 20%, transparent);
+  transition: transform 150ms ease;
+}
+
+.switchInput:checked + .switchTrack {
+  background: var(--primary-accent);
+}
+
+.switchInput:checked + .switchTrack > span {
+  transform: translateX(20px);
+}
+
+.error {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-accent) 35%, var(--border));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--soft-accent) 40%, var(--surface));
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.formActions {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.saveButton,
+.cancelButton {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 11px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.saveButton {
+  background: var(--primary-emphasis);
+  color: var(--surface);
+}
+
+.saveButton:hover:not(:disabled) {
+  background: var(--primary-accent);
+}
+
+.cancelButton {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+@media (max-width: 600px) {
+  .panel {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+
+  .panelContent {
+    padding: 22px 17px;
+  }
+
+  .form {
+    gap: 18px;
+    padding-top: 18px;
+  }
+
+  .weekdayFieldset {
+    padding: 11px 9px;
+  }
+
+  .weekdayGrid {
+    gap: 6px;
+  }
+
+  .weekdayOption > span {
+    min-height: 42px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switchTrack,
+  .switchTrack > span,
+  .scheduleMode,
+  .weekdayOption > span {
+    transition: none;
+  }
+}

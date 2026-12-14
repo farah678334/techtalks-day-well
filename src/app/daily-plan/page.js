@@ -12,7 +12,11 @@ import {
 } from "lucide-react";
 
 import styles from "./page.module.css";
-import { tasksResponse } from "../../lib/supabase/fakeData";
+import { getInstructions } from "../../services/instructions";
+import {
+  saveTaskCompletion,
+  deleteTaskCompletion,
+} from "../../services/taskCompletions";
 
 const categories = [
   {
@@ -70,7 +74,7 @@ function formatTaskTime(time) {
 }
 
 export default function DailyPlanPage() {
-  const [dailyTasks, setDailyTasks] = useState(tasksResponse.data);
+  const [dailyTasks, setDailyTasks] = useState([]);
   const [lightDay, setLightDay] = useState(false);
   const [tasksLoaded, setTasksLoaded] = useState(false);
   const [formattedDate, setFormattedDate] = useState("");
@@ -78,41 +82,63 @@ export default function DailyPlanPage() {
   // Load the same tasks used by the Dashboard.
   // Load tasks and check whether a new day has started.
 useEffect(() => {
-  
+  const loadTasks = async () => {
+    const savedTasks = localStorage.getItem("daywell-tasks");
+    const savedLightDay = localStorage.getItem("daywell-light-day");
 
-  const savedTasks = localStorage.getItem("daywell-tasks");
-  const savedLightDay = localStorage.getItem("daywell-light-day");
+    let tasksForToday = [];
 
-  if (savedLightDay !== null) {
-    setLightDay(JSON.parse(savedLightDay));
-  }
-
-  let tasks;
-
-  if (savedTasks) {
-    try {
-      tasks = JSON.parse(savedTasks);
-    } catch (error) {
-      console.error("Could not load saved tasks:", error);
-      tasks = tasksResponse.data;
+    // Restore Light Day Mode.
+    if (savedLightDay !== null) {
+      setLightDay(JSON.parse(savedLightDay));
     }
-  } else {
-    tasks = tasksResponse.data;
-  }
 
-  tasks = resetTasksForNewDay(tasks);
-  setDailyTasks(tasks);
-  setFormattedDate(
-    new Date().toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-    })
-  );
+    // Restore saved task statuses.
+    if (savedTasks) {
+      try {
+        const parsedTasks = JSON.parse(savedTasks);
+        tasksForToday = resetTasksForNewDay(parsedTasks);
+      } catch (error) {
+        console.error("Could not load saved tasks:", error);
+      }
+    }
 
-  setTasksLoaded(true);
+    try {
+      // Get instructions from the backend.
+      const instructions = await getInstructions();
+
+      // Preserve previously saved completion statuses.
+      const updatedTasks = instructions.map((task) => {
+        const savedTask = tasksForToday.find(
+          (saved) => saved.id === task.id
+        );
+
+        return {
+          ...task,
+          done: savedTask?.done ?? false,
+          skipped: savedTask?.skipped ?? false,
+        };
+      });
+
+      setDailyTasks(updatedTasks);
+    } catch (error) {
+      console.error("Failed to load instructions:", error);
+      setDailyTasks(tasksForToday);
+    }
+
+    setFormattedDate(
+      new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    );
+
+    setTasksLoaded(true);
+  };
+
+  loadTasks();
 }, []);
-
   // Save task changes using the Dashboard's storage key.
   useEffect(() => {
     if (!tasksLoaded) return;
@@ -122,6 +148,15 @@ useEffect(() => {
       JSON.stringify(dailyTasks)
     );
   }, [dailyTasks, tasksLoaded]);
+
+  useEffect(() => {
+  if (!tasksLoaded) return;
+
+  localStorage.setItem(
+    "daywell-light-day",
+    JSON.stringify(lightDay)
+  );
+}, [lightDay, tasksLoaded]);
 
   // Calculate daily progress.
   const visibleTasks = lightDay
@@ -150,26 +185,80 @@ const allTasksSkipped =
   visibleTasks.length > 0 && skippedTasks === visibleTasks.length;
 
   // Complete or uncomplete a task.
-  const toggleTask = (taskId) => {
-    setDailyTasks((previousTasks) =>
-      previousTasks.map((task) =>
-        task.id === taskId
-          ? { ...task, done: !task.done, skipped: false }
-          : task
-      )
-    );
-  };
-    // Skip or un-skip a task.
-  const skipTask = (taskId) => {
-    setDailyTasks((previousTasks) =>
-      previousTasks.map((task) =>
-        task.id === taskId
-          ? { ...task, skipped: !task.skipped, done: false }
-          : task
-      )
-    );
-  };
+  const toggleTask = async (taskId) => {
+  const task = dailyTasks.find((item) => item.id === taskId);
 
+  if (!task) return;
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(
+    now.getMonth() + 1
+  ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  try {
+    if (task.done) {
+      await deleteTaskCompletion(taskId, today);
+    } else {
+      if (task.skipped) {
+        await deleteTaskCompletion(taskId, today);
+      }
+
+      await saveTaskCompletion(taskId, today, "Done");
+    }
+
+    setDailyTasks((previousTasks) =>
+      previousTasks.map((item) =>
+        item.id === taskId
+          ? { ...item, done: !task.done, skipped: false }
+          : item
+      )
+    );
+  } catch (error) {
+    console.error("Failed to update task completion:", error);
+    alert(error.message || "Could not update the task. Please try again.");
+  }
+};
+    // Skip or un-skip a task.
+  const skipTask = async (taskId) => {
+  const task = dailyTasks.find((item) => item.id === taskId);
+
+  if (!task) return;
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(
+    now.getMonth() + 1
+  ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  try {
+    if (task.skipped) {
+      // Undo Skip
+      await deleteTaskCompletion(taskId, today);
+    } else {
+      // If the task was Done, remove that status first.
+      if (task.done) {
+        await deleteTaskCompletion(taskId, today);
+      }
+
+      // Save the new Skipped status.
+      await saveTaskCompletion(taskId, today, "Skipped");
+    }
+
+    setDailyTasks((previousTasks) =>
+      previousTasks.map((item) =>
+        item.id === taskId
+          ? {
+              ...item,
+              skipped: !task.skipped,
+              done: false,
+            }
+          : item
+      )
+    );
+  } catch (error) {
+    console.error("Failed to update Skip status:", error);
+    alert(error.message || "Could not update the task. Please try again.");
+  }
+};
   return (
     <main className={styles.dailyPlan}>
       {/* Page header */}

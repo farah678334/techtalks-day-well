@@ -48,3 +48,16 @@ a {
     scroll-padding-top: 88px;
   }
 }
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #111714;
+  --surface: #1A221D;
+  --soft-accent: #24352B;
+  --primary-accent: #079270;
+  --primary-emphasis: #3CC9A0;
+  --foreground: #E8EDE9;
+  --muted-foreground: #A3AEA6;
+  --border: #2B352E;
+  --focus: #3CC9A0;
+}

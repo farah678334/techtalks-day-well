@@ -121,7 +121,7 @@ function formatWeekdayList(days) {
   return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
 }
 
-function getOffDayScheduleMessage({ repeatDays, scheduledDate }) {
+function getScheduleSuccessMessage({ repeatDays, scheduledDate }) {
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
@@ -130,13 +130,18 @@ function getOffDayScheduleMessage({ repeatDays, scheduledDate }) {
     const formattedDate = new Intl.DateTimeFormat("en-US", {
       month: "long",
       day: "numeric",
-      year: "numeric",
     }).format(new Date(`${scheduledDate}T12:00:00`));
-    return `Your step has been scheduled for ${formattedDate}. It will appear in Today’s Steps on that date.`;
+    return `Scheduled for ${formattedDate}!`;
   }
 
-  if (repeatDays.includes(now.getDay())) return "";
-  return `Your step has been saved for ${formatWeekdayList(repeatDays)}. It will appear in Today’s Steps on those days.`;
+  if (
+    repeatDays.length === 0 ||
+    repeatDays.length === WEEKDAY_NAMES.length ||
+    (repeatDays.length === 1 && repeatDays.includes(now.getDay()))
+  ) {
+    return "";
+  }
+  return `Saved for ${formatWeekdayList(repeatDays)}!`;
 }
 
 function DashboardPage() {
@@ -218,13 +223,13 @@ function DashboardPage() {
         ? await editTask(panel.task.id, values)
         : await addTask(values);
     if (saved) {
-      setScheduleNotice(getOffDayScheduleMessage(values));
+      setScheduleNotice(getScheduleSuccessMessage(values));
     }
     return saved;
   }
 
   function confirmDelete(task) {
-    if (window.confirm("Are you sure?")) {
+    if (window.confirm("Delete this step?")) {
       void removeTask(task.id);
     }
   }
@@ -349,7 +354,7 @@ function DashboardPage() {
           <div className={styles.lightDayBanner} role="status">
             <CheckCircle2 size={18} aria-hidden="true" />
             <p>
-              <strong>Step scheduled</strong>
+              <strong>Step saved</strong>
               <span>{scheduleNotice}</span>
             </p>
           </div>

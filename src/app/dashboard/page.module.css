@@ -1,648 +1,734 @@
-
 .dashboard {
   min-height: 100vh;
-  padding: 50px;
-  background: #FBFAF0;
-  color: #1B5E3F;
-  font-family: Arial, sans-serif;
-  max-width: 1500px;
+  padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 52px) 28px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.content {
+  display: grid;
+  width: min(1180px, 100%);
+  gap: 24px;
   margin: 0 auto;
 }
 
-/* Welcome header */
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.pageHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  align-items: stretch;
   gap: 24px;
-  flex-wrap: wrap;
-  margin-bottom: 40px;
+}
+
+.greeting,
+.energyCard,
+.progressCard,
+.tasksCard {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.greeting {
+  display: flex;
+  min-height: 210px;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(22px, 3vw, 34px);
 }
 
 .eyebrow {
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: #78917C;
-  margin-bottom: 12px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
 }
 
-.header h1 {
-  font-size: 38px;
-  margin: 0;
-  letter-spacing: -1px;
+.greeting h1 {
+  color: var(--foreground);
+  font-size: clamp(27px, 3.2vw, 38px);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
 }
 
-.header h1 span {
-  font-size: 28px;
-}
-
-.subtitle {
-  color: #748575;
-  margin-top: 12px;
+.supportingText {
+  margin-top: 11px;
+  color: var(--muted-foreground);
   font-size: 15px;
+  line-height: 1.5;
 }
 
-.dateBadge {
-  background: white;
-  border: 1px solid #E5E9DA;
-  border-radius: 50px;
-  padding: 14px 20px;
-  font-size: 14px;
-  box-shadow: 0 4px 15px rgba(27, 94, 63, 0.04);
-  display: flex;
+.dateLabel {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  margin-top: 19px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-/* Summary cards */
-.summary {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 22px;
-  margin-bottom: 50px;
-}
-
-.progressCard,
-.energyCard,
-.sleepCard {
-  border-radius: 28px;
-  padding: 30px;
-  min-height: 210px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.progressCard:hover,
-.energyCard:hover,
-.sleepCard:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 25px rgba(27, 94, 63, 0.08);
-}
-
-.progressCard {
-  background: #1B5E3F;
-  color: #FBFAF0;
-  box-shadow: 0 8px 20px rgba(27, 94, 63, 0.12);
-}
-
-.progressCard .cardLabel {
-  color: #C5E86C;
-}
-
-.cardLabel {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-}
-
-.progressCard h2 {
-  font-size: 52px;
-  margin: 15px 0 8px;
-}
-
-.progressCard p {
-  font-size: 14px;
-}
-
-.progressTrack {
-  width: 100%;
-  height: 10px;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 50px;
-  overflow: hidden;
-  margin-top: 22px;
-}
-
-.progressFill {
-  height: 100%;
-  background: #C5E86C;
-  border-radius: 50px;
-  transition: width 0.4s ease;
-}
-
-.progressMessage {
-  margin-top: 15px;
-  color: #E6F0D6;
+.dateLabel svg {
+  color: var(--primary-emphasis);
 }
 
 .energyCard {
-  background: #E9F2D3;
-  color: #1B5E3F;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(20px, 3vw, 30px);
 }
 
-/* Energy check-in */
-.energyQuestion {
-  font-size: 17px;
-  margin: 14px 0 18px;
-  font-weight: 600;
+.energyHeading h2 {
+  color: var(--foreground);
+  font-size: 19px;
+  letter-spacing: -0.02em;
 }
 
 .energyOptions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 20px;
 }
 
 .energyOption {
   display: flex;
+  min-width: 0;
+  min-height: 88px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  padding: 13px 5px;
-  border: 1px solid rgba(27, 94, 63, 0.15);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.55);
-  color: #1B5E3F;
+  gap: 8px;
+  padding: 10px 5px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color 150ms ease, background-color 150ms ease,
+    color 150ms ease, transform 150ms ease;
 }
 
 .energyOption:hover {
-  background: white;
   transform: translateY(-2px);
+  border-color: var(--primary-accent);
+  color: var(--primary-emphasis);
+}
+
+.energyOption:focus-visible,
+.showAllButton:focus-visible,
+.addButton:focus-visible,
+.primaryButton:focus-visible,
+.actionError button:focus-visible,
+.completedSection summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .energySelected {
-  background: white;
-  border: 2px solid #1B5E3F;
-  box-shadow: 0 4px 12px rgba(27, 94, 63, 0.10);
+  border-color: var(--primary-accent);
+  background: color-mix(in srgb, var(--soft-accent) 48%, var(--surface));
+  color: var(--primary-emphasis);
+  box-shadow: inset 0 0 0 1px var(--primary-accent);
 }
 
-.energyFeedback {
-  font-size: 12px;
-  color: #617A65;
-  margin-top: 15px;
-  line-height: 1.5;
-}
-
-@media (max-width: 600px) {
-  .energyOptions {
-    gap: 7px;
-  }
-
-  .energyOption {
-    padding: 12px 3px;
-    font-size: 12px;
-  }
-}
-
-.energyEmoji,
-.sleepEmoji {
-  font-size: 30px;
-}
-
-.energyCard h2,
-.sleepCard h2 {
-  font-size: 25px;
-  margin: 20px 0 10px;
-}
-
-.energyCard p,
-.sleepCard p {
-  font-size: 14px;
-  color: #6D806F;
-}
-
-.sleepCard {
-  background: #DDEFFA;
-  color: #1B5E3F;
-}
-
-/* Daily routine */
-.planSection {
-  margin-bottom: 40px;
-}
-
-.sectionHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.sectionHeader h2 {
-  font-size: 28px;
-  margin: 0;
-  letter-spacing: -0.5px;
-}
-
-.taskCount {
-  background: #FF9F43;
-  color: #1B5E3F;
-  font-weight: 700;
-  padding: 11px 18px;
-  border-radius: 50px;
-  font-size: 14px;
-}
-
-.taskList {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.task {
+.lightDayBanner {
   display: flex;
   align-items: center;
-  gap: 18px;
-  background: white;
-  padding: 22px;
-  border-radius: 22px;
-  border: 1px solid #E9EDE2;
-  box-shadow: 0 4px 12px rgba(27, 94, 63, 0.03);
-  transition: transform 0.2s ease, background 0.2s ease;
-}
-
-.task:hover {
-  transform: translateY(-2px);
-}
-
-.completed {
-  background: #F0F5E8;
-}
-
-.checkButton {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 2px solid #1B5E3F;
-  background: transparent;
-  color: white;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 700;
-  flex-shrink: 0;
-  transition: background 0.2s ease;
-}
-
-.completed .checkButton {
-  background: #1B5E3F;
-}
-
-.taskIcon {
-  font-size: 28px;
-}
-
-.taskInfo {
-  flex: 1;
-}
-
-.taskInfo h3 {
-  font-size: 16px;
-  margin: 0 0 7px;
-  font-weight: 600;
-}
-
-.taskInfo p {
-  font-size: 13px;
-  color: #819182;
-  margin: 0;
-}
-
-.doneLabel {
-  font-size: 12px;
-  font-weight: 700;
-  color: #1B5E3F;
-  background: #C5E86C;
-  padding: 8px 13px;
-  border-radius: 50px;
-}
-
-/* Add task */
-.addTaskButton {
-  margin-top: 22px;
-  padding: 16px 20px;
-  width: 100%;
-  border: 2px dashed #B8CBB2;
-  border-radius: 20px;
-  background: transparent;
-  color: #1B5E3F;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.addTaskButton:hover {
-  background: #EDF4E4;
-  border-color: #1B5E3F;
-}
-
-.addTaskForm {
-  margin-top: 20px;
-  padding: 28px;
-  background: white;
-  border: 1px solid #E5E9DA;
-  border-radius: 24px;
-  box-shadow: 0 6px 20px rgba(27, 94, 63, 0.05);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.addTaskForm h3 {
-  margin: 0 0 8px;
-  color: #1B5E3F;
-}
-
-.addTaskForm input,
-.addTaskForm select {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #D9E2D8;
-  border-radius: 14px;
-  font-size: 15px;
-  background: #FBFAF0;
-  color: #1B5E3F;
-}
-
-.addTaskForm input:focus,
-.addTaskForm select:focus {
-  outline: 2px solid #9AD1F5;
-  border-color: #1B5E3F;
-}
-
-.formActions {
-  display: flex;
   gap: 12px;
-  flex-wrap: wrap;
-}
-
-.submitTaskButton,
-.cancelTaskButton {
-  padding: 13px 20px;
-  border: none;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--primary-accent) 32%, var(--border));
   border-radius: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.2s ease;
+  background: color-mix(in srgb, var(--soft-accent) 50%, var(--surface));
+  color: var(--foreground);
 }
 
-.submitTaskButton:hover,
-.cancelTaskButton:hover {
-  transform: translateY(-2px);
+.lightDayBanner > svg {
+  flex: none;
+  color: var(--primary-emphasis);
 }
 
-.submitTaskButton {
-  background: #1B5E3F;
-  color: white;
-}
-
-.submitTaskButton:hover {
-  background: #154A32;
-}
-
-.cancelTaskButton {
-  background: #E9EFE3;
-  color: #1B5E3F;
-}
-
-/* Gentle reminder */
-.quoteCard {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 30px;
-  background: #FCE4D1;
-  border-radius: 28px;
-  border: 1px solid #F5D6BE;
-}
-
-.quoteCard > span {
-  font-size: 42px;
-}
-
-.quoteCard h2 {
-  font-size: 21px;
-  margin: 0 0 10px;
-}
-
-.quoteCard p {
-  color: #6D776B;
-  margin: 0;
-  line-height: 1.7;
-  font-size: 15px;
-}
-
-/* Responsive design */
-@media (max-width: 1000px) {
-  .summary {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .progressCard {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 600px) {
-  .energyOptions {
-    gap: 7px;
-  }
-
-  .energyOption {
-    padding: 12px 3px;
-    font-size: 12px;
-  }
-
-  /* Weekly chart on mobile */
-  .weeklySection {
-    padding: 20px 16px;
-  }
-
-  .weeklyChart {
-    gap: 8px;
-    height: 170px;
-  }
-
-  .weeklyDay {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .weeklyBar {
-    width: 75%;
-  }
-
-  .weeklyDayLabel {
-    font-size: 11px;
-  }
-
-  .weeklyPercentage {
-    font-size: 10px;
-  }
-
-  .weeklyLabel {
-    font-size: 11px;
-    padding: 6px 9px;
-  }
-}
-
-.lightDayIcon {
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: white;
-  color: #1B5E3F;
-  flex-shrink: 0;
-}
-
-.lightDayInfo h3 {
-  margin: 0 0 6px;
-  font-size: 16px;
-}
-
-.lightDayInfo p {
-  margin: 0;
+.lightDayBanner p {
+  display: grid;
+  flex: 1;
+  gap: 2px;
   font-size: 13px;
-  color: #71816F;
 }
 
-.lightDayToggle {
-  width: 54px;
-  height: 30px;
-  border: none;
-  border-radius: 50px;
-  background: #B9C8B5;
-  padding: 3px;
+.lightDayBanner p span {
+  color: var(--muted-foreground);
+}
+
+.showAllButton {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--primary-accent);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--primary-emphasis);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s ease;
-  flex-shrink: 0;
 }
 
-.toggleCircle {
-  display: block;
-  width: 24px;
-  height: 24px;
-  background: white;
-  border-radius: 50%;
-  transition: transform 0.2s ease;
+.showAllButton:hover {
+  background: color-mix(in srgb, var(--soft-accent) 55%, var(--surface));
 }
 
-.toggleActive {
-  background: #1B5E3F;
-}
-
-.toggleActive .toggleCircle {
-  transform: translateX(24px);
-}
-.essentialLabel {
+.actionError {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 15px;
-  cursor: pointer;
-  font-size: 14px;
-  color: #1B5E3F;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-accent) 35%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--soft-accent) 38%, var(--surface));
+  color: var(--foreground);
 }
 
-.essentialLabel input {
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  accent-color: #1B5E3F;
+.actionError > svg {
+  flex: none;
+}
+
+.actionError p {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.actionError button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
   cursor: pointer;
 }
-.deleteTaskButton {
-  background: transparent;
-  border: none;
-  color: #B65C50;
-  cursor: pointer;
-  padding: 8px;
-  border-radius: 10px;
+
+.actionError button:hover {
+  background: color-mix(in srgb, var(--soft-accent) 55%, var(--surface));
+}
+
+.dashboardGrid {
+  display: grid;
+  grid-template-areas: "tasks progress";
+  grid-template-columns: minmax(0, 1.35fr) minmax(310px, 0.85fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.tasksCard {
+  grid-area: tasks;
+  padding: clamp(18px, 2.4vw, 28px);
+}
+
+.progressCard {
+  position: sticky;
+  top: 24px;
+  grid-area: progress;
+  padding: clamp(20px, 2.6vw, 30px);
+}
+
+.cardHeading h2,
+.tasksHeading h2 {
+  color: var(--foreground);
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+
+.todayProgress {
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: background 0.2s ease;
+  gap: 18px;
+  padding: 23px 0;
+  border-bottom: 1px solid var(--border);
 }
 
-.deleteTaskButton:hover {
-  background: #FCE8E5;
+.progressRing {
+  position: relative;
+  display: grid;
+  width: 88px;
+  height: 88px;
+  flex: none;
+  place-items: center;
 }
-.sleepIcon {
-  color: #1B5E3F;
-  margin-bottom: 12px;
+
+.progressRing svg,
+.weeklyIndicator svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
 }
-/* Weekly Progress Chart */
+
+.ringTrack,
+.ringValue,
+.weeklyTrack,
+.weeklyValue {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.ringTrack {
+  stroke: var(--border);
+  stroke-width: 7;
+}
+
+.ringValue {
+  stroke: var(--primary-accent);
+  stroke-width: 7;
+  transition: stroke-dashoffset 300ms ease;
+}
+
+.progressRing > span {
+  color: var(--foreground);
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+.progressSummary h3,
+.weeklyHeading h3 {
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.progressSummary p {
+  margin-top: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.progressSummary .skippedSummary {
+  margin-top: 3px;
+}
 
 .weeklySection {
-  background: #FFFFFF;
-  padding: 28px;
-  border-radius: 24px;
-  margin-bottom: 28px;
-  border: 1px solid #E8EDE5;
+  padding-top: 20px;
 }
 
-.weeklyLabel {
-  font-size: 13px;
-  color: #71816F;
-  background: #F1F5E9;
-  padding: 8px 13px;
-  border-radius: 20px;
-}
-
-.weeklyChart {
+.weeklyHeading {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 14px;
-  height: 200px;
-  margin-top: 25px;
+  gap: 10px;
+}
+
+.weeklyHeading > span {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.weeklyList {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 17px;
+  padding: 0;
+  list-style: none;
 }
 
 .weeklyDay {
-  display: flex;
-  flex: 1;
+  display: grid;
   min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  height: 100%;
+  justify-items: center;
+  gap: 5px;
 }
-.weeklyBarArea {
+
+.weekDayName {
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.weeklyIndicator {
   position: relative;
-  width: 100%;
-  flex: 1;
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.weeklyTrack {
+  stroke: var(--border);
+  stroke-width: 5;
+}
+
+.weeklyValue {
+  stroke: var(--primary-accent);
+  stroke-width: 5;
+}
+
+.weekProgressValue {
+  color: var(--foreground);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.weeklyEmpty {
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tasksHeading {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 13px;
+}
+
+.addButton,
+.primaryButton {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
   justify-content: center;
-  background: #F3F6EF;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.weeklyBar {
-  width: 65%;
-  flex-shrink: 0;
-  min-height: 5px;
-  background: #FF9F43;
-  border-radius: 10px 10px 0 0;
-  transition: height 0.4s ease;
-}
-
-.weeklyDayLabel {
-  font-size: 12px;
-  font-weight: 600;
-  color: #71816F;
-}
-.weeklySummary {
-  color: #617A65;
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 20px 0 0;
-}
-.weeklyPercentage {
-  position: absolute;
-  top: 6px;
-  z-index: 2;
-  font-size: 11px;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 10px;
+  background: var(--primary-emphasis);
+  color: var(--surface);
+  font: inherit;
+  font-size: 13px;
   font-weight: 700;
-  color: #1B5E3F;
-  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.addButton:hover,
+.primaryButton:hover {
+  transform: translateY(-1px);
+  background: var(--primary-accent);
+}
+
+.taskGroups {
+  display: grid;
+  gap: 18px;
+}
+
+.taskGroup {
+  min-width: 0;
+}
+
+.groupHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 3px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.groupHeading span,
+.completedCount {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--soft-accent) 65%, var(--surface));
+  color: var(--foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.taskList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emptyState {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 44px 20px;
+  text-align: center;
+}
+
+.emptyState > svg,
+.noActiveTasks > svg {
+  color: var(--primary-emphasis);
+}
+
+.emptyState h3 {
+  color: var(--foreground);
+  font-size: 17px;
+}
+
+.emptyState p,
+.noActiveTasks p {
+  max-width: 340px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.emptyState .primaryButton {
+  margin-top: 6px;
+}
+
+.noActiveTasks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 0;
+}
+
+.noActiveTasks > svg {
+  flex: none;
+}
+
+.completedSection {
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.completedSection > summary {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  gap: 9px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.completedSection > summary::-webkit-details-marker {
+  display: none;
+}
+
+.completedSection > summary::after {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  content: "";
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 140ms ease;
+}
+
+.completedSection[open] > summary::after {
+  transform: rotate(225deg) translate(-2px, -1px);
+}
+
+.completedSection > .taskList {
+  padding-bottom: 4px;
+}
+
+.disclaimer {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.stateCard {
+  display: flex;
+  width: min(620px, 100%);
+  align-items: flex-start;
+  gap: 14px;
+  margin: min(15vh, 120px) auto 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.stateCard > svg {
+  flex: none;
+  color: var(--primary-emphasis);
+}
+
+.spinner {
+  animation: spin 900ms linear infinite;
+}
+
+.stateCopy h1 {
+  font-size: 20px;
+}
+
+.stateCopy p {
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.stateCopy .primaryButton {
+  margin-top: 16px;
+}
+
+.stateCard[role="status"] {
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .pageHeader {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 0.9fr);
+  }
+
+  .dashboardGrid {
+    grid-template-areas:
+      "progress"
+      "tasks";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .progressCard {
+    position: static;
+  }
+}
+
+@media (max-width: 680px) {
+  .dashboard {
+    padding: 18px 14px 22px;
+  }
+
+  .content {
+    gap: 16px;
+  }
+
+  .pageHeader {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .greeting {
+    min-height: auto;
+    padding: 22px 20px;
+  }
+
+  .energyCard {
+    padding: 20px 16px;
+  }
+
+  .energyOptions {
+    gap: 7px;
+    margin-top: 15px;
+  }
+
+  .energyOption {
+    min-height: 78px;
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+
+  .lightDayBanner {
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .lightDayBanner p {
+    min-width: calc(100% - 34px);
+  }
+
+  .showAllButton {
+    width: 100%;
+  }
+
+  .dashboardGrid {
+    gap: 16px;
+  }
+
+  .tasksCard,
+  .progressCard {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  .tasksHeading {
+    align-items: flex-start;
+  }
+
+  .addButton {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .todayProgress {
+    gap: 14px;
+  }
+
+  .progressRing {
+    width: 76px;
+    height: 76px;
+  }
+
+  .progressRing > span {
+    font-size: 19px;
+  }
+
+  .weeklyList {
+    gap: 2px;
+  }
+
+  .weeklyIndicator {
+    width: 28px;
+    height: 28px;
+  }
+
+  .weekDayName,
+  .weekProgressValue {
+    font-size: 9px;
+  }
+
+  .stateCard {
+    margin-top: 8vh;
+    padding: 20px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energyOption,
+  .ringValue,
+  .completedSection > summary::after,
+  .addButton,
+  .primaryButton {
+    transition: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
 }

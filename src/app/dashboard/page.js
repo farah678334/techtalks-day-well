@@ -1,436 +1,615 @@
 "use client";
-import { resetTasksForNewDay } from "../../lib/taskUtils";
-import { useState, useEffect } from "react";
-import styles from "./page.module.css";
+
+import { useState, useSyncExternalStore } from "react";
 import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
   CloudSun,
   Leaf,
+  LoaderCircle,
+  Plus,
   Sun,
-  UserRound,
-  Utensils,
-  Footprints,
-  Moon,
-  Trash2,
-  MoonStar,
-  CalendarDays,
+  X,
 } from "lucide-react";
-import { tasksResponse } from "../../lib/supabase/fakeData";
-import { getWeeklyProgress } from "../../services/progress";
+import useDashboard from "@/hooks/useDashboard";
+import TaskEditorPanel from "@/components/dashboard/TaskEditorPanel";
+import TaskRow from "@/components/dashboard/TaskRow";
+import styles from "./page.module.css";
 
-function formatTime(time) {
-  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(time);
+const ENERGY_LEVELS = [
+  { value: 1, label: "Drained", Icon: CloudSun },
+  { value: 2, label: "Steady", Icon: Leaf },
+  { value: 3, label: "Energized", Icon: Sun },
+];
+
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+const TIME_GROUPS = ["Morning", "Afternoon", "Evening", "Anytime"];
+
+function getTodayLabel() {
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
+}
+
+function subscribeToDateChange(callback) {
+  const now = new Date();
+  const tomorrow = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1
+  );
+  const timeout = window.setTimeout(callback, tomorrow.getTime() - now.getTime());
+  return () => window.clearTimeout(timeout);
+}
+
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+function subscribeToGreetingChange(callback) {
+  let timeout;
+
+  function scheduleNextChange() {
+    const now = new Date();
+    const nextHour = now.getHours() < 12 ? 12 : now.getHours() < 18 ? 18 : 24;
+    const nextChange = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      nextHour
+    );
+    timeout = window.setTimeout(() => {
+      callback();
+      scheduleNextChange();
+    }, Math.max(1, nextChange.getTime() - now.getTime()));
+  }
+
+  scheduleNextChange();
+  return () => window.clearTimeout(timeout);
+}
+
+function getTaskGroup(time) {
+  if (!time) return "Anytime";
+
+  const match = /^(\d{1,2}):(\d{2})/.exec(time);
+  if (!match) return "Anytime";
+
+  const hour = Number(match[1]);
+  if (hour < 12) return "Morning";
+  if (hour < 18) return "Afternoon";
+  return "Evening";
+}
+
+function formatTaskTime(time) {
+  if (!time) return "Anytime";
+
+  const match = /^(\d{1,2}):(\d{2})/.exec(time);
   if (!match) return time;
 
-  const hours = Number(match[1]);
-  const suffix = hours >= 12 ? "PM" : "AM";
-  const hour12 = hours % 12 || 12;
-
-  return `${hour12}:${match[2]} ${suffix}`;
+  const hour = Number(match[1]);
+  const suffix = hour >= 12 ? "PM" : "AM";
+  return `${hour % 12 || 12}:${match[2]} ${suffix}`;
 }
 
-function getTaskIcon(category) {
-  if (category === "Personal") return <UserRound size={22} />;
-  if (category === "Nutrition") return <Utensils size={22} />;
-  if (category === "Movement") return <Footprints size={22} />;
-  return <Moon size={22} />;
+function formatWeekDate(date) {
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(`${date}T12:00:00`));
 }
 
-export default function DashboardPage() {
-  const [dailyTasks, setDailyTasks] = useState(tasksResponse.data);
-  const [tasksLoaded, setTasksLoaded] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-const [newTaskTitle, setNewTaskTitle] = useState("");
-const [newTaskCategory, setNewTaskCategory] = useState("Personal");
-const [newTaskTime, setNewTaskTime] = useState("");
-const [newTaskEssential, setNewTaskEssential] = useState(false);
-const [energy, setEnergy] = useState("Good");
-const [lightDay, setLightDay] = useState(false);
-  useEffect(() => {
-  const savedTasks = localStorage.getItem("daywell-tasks");
-  const savedLightDay = localStorage.getItem("daywell-light-day");
+function formatWeekdayList(days) {
+  const names = days.map((day) => WEEKDAY_NAMES[day]);
+  if (names.length < 2) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+}
 
-  if (savedLightDay !== null) {
-    setLightDay(JSON.parse(savedLightDay));
-  }
+function getScheduleSuccessMessage({ repeatDays, scheduledDate }) {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
-  if (savedTasks) {
-    // Reset task statuses if a new day has started.
-    const parsedTasks = JSON.parse(savedTasks);
-    const tasksForToday = resetTasksForNewDay(parsedTasks);
-
-    // Restore the icons for each task.
-    const restoredTasks = tasksForToday.map((task) => ({
-      ...task,
-      icon:
-        task.category === "Personal" ? (
-          <UserRound size={22} />
-        ) : task.category === "Nutrition" ? (
-          <Utensils size={22} />
-        ) : task.category === "Movement" ? (
-          <Footprints size={22} />
-        ) : (
-          <Moon size={22} />
-        ),
-    }));
-
-    setDailyTasks(restoredTasks);
-  }
-
-  setTasksLoaded(true);
-}, []);
-useEffect(() => {
-  if (!tasksLoaded) return;
-
-  localStorage.setItem("daywell-tasks", JSON.stringify(dailyTasks));
-}, [dailyTasks, tasksLoaded]);
-useEffect(() => {
-    if (!tasksLoaded) return;
-  localStorage.setItem("daywell-light-day", JSON.stringify(lightDay));
-}, [lightDay, tasksLoaded]);
-const [formattedDate, setFormattedDate] = useState("");
-useEffect(() => {
-  setFormattedDate(
-    new Date().toLocaleDateString("en-US", {
-      weekday: "long",
+  if (scheduledDate) {
+    if (scheduledDate === today) return "";
+    const formattedDate = new Intl.DateTimeFormat("en-US", {
       month: "long",
       day: "numeric",
-    })
+    }).format(new Date(`${scheduledDate}T12:00:00`));
+    return `Scheduled for ${formattedDate}!`;
+  }
+
+  if (
+    repeatDays.length === 0 ||
+    repeatDays.length === WEEKDAY_NAMES.length ||
+    (repeatDays.length === 1 && repeatDays.includes(now.getDay()))
+  ) {
+    return "";
+  }
+  return `Saved for ${formatWeekdayList(repeatDays)}!`;
+}
+
+function DashboardPage() {
+  const {
+    loading,
+    error,
+    actionError,
+    clearActionError,
+    firstName,
+    energy,
+    tasks,
+    weekly,
+    setEnergy,
+    addTask,
+    markDone,
+    markSkipped,
+    markPending,
+    editTask,
+    removeTask,
+    reload,
+  } = useDashboard();
+  const [showAllTasks, setShowAllTasks] = useState(false);
+  const [panel, setPanel] = useState(null);
+  const [scheduleNotice, setScheduleNotice] = useState("");
+  const todayLabel = useSyncExternalStore(
+    subscribeToDateChange,
+    getTodayLabel,
+    () => ""
   );
-}, []);
-   const [weeklyData, setWeeklyData] = useState([]);
+  const timeGreeting = useSyncExternalStore(
+    subscribeToGreetingChange,
+    getTimeGreeting,
+    () => ""
+  );
 
-  useEffect(() => {
-    getWeeklyProgress()
-      .then(setWeeklyData)
-      .catch(() => setWeeklyData([]));
-  }, []);
+  const isLightDay = energy === 1;
+  const hiddenTaskCount = tasks.filter((task) => !task.isEssential).length;
+  const essentialTasks = tasks.filter((task) => task.isEssential);
+  const allEssentialStepsDone =
+    essentialTasks.length > 0 &&
+    essentialTasks.every((task) => task.status === "done");
+  const displayedTasks =
+    isLightDay && !showAllTasks
+      ? tasks.filter((task) => task.isEssential)
+      : tasks;
+  const completedTasks = displayedTasks.filter(
+    (task) => task.status === "done"
+  );
+  const activeTasks = displayedTasks.filter(
+    (task) => task.status === "pending" || task.status === "skipped"
+  );
+  const groups = TIME_GROUPS.map((name) => ({
+    name,
+    tasks: activeTasks.filter((task) => getTaskGroup(task.time) === name),
+  })).filter((group) => group.tasks.length > 0);
 
-  const weeklyAverage = weeklyData.length
-    ? Math.round(
-        weeklyData.reduce((total, item) => total + item.progress, 0) /
-          weeklyData.length
-      )
+  const doneCount = tasks.filter((task) => task.status === "done").length;
+  const skippedCount = tasks.filter((task) => task.status === "skipped").length;
+  const progressTotal = tasks.length - skippedCount;
+  const progress = progressTotal
+    ? Math.round((doneCount / progressTotal) * 100)
     : 0;
 
+  function openAddPanel() {
+    clearActionError();
+    setScheduleNotice("");
+    setPanel({ mode: "add" });
+  }
 
-  const visibleTasks = lightDay
-  ? dailyTasks.filter((task) => task.essential)
-  : dailyTasks;
+  function openEditPanel(task) {
+    clearActionError();
+    setScheduleNotice("");
+    setPanel({ mode: "edit", task });
+  }
 
-const completedTasks = visibleTasks.filter((task) => task.done).length;
+  async function savePanelTask(values) {
+    const saved =
+      panel?.mode === "edit"
+        ? await editTask(panel.task.id, values)
+        : await addTask(values);
+    if (saved) {
+      setScheduleNotice(getScheduleSuccessMessage(values));
+    }
+    return saved;
+  }
 
-const progress = visibleTasks.length > 0
-  ? Math.round((completedTasks / visibleTasks.length) * 100)
-  : 0;
-  function toggleTask(id) {
-    setDailyTasks((previousTasks) =>
-      previousTasks.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task
-      )
+  function confirmDelete(task) {
+    if (window.confirm("Delete this step?")) {
+      void removeTask(task.id);
+    }
+  }
+
+  function handleEnergyChange(value) {
+    setShowAllTasks(false);
+    void setEnergy(value);
+  }
+
+  if (loading) {
+    return (
+      <main className={styles.dashboard}>
+        <div className={styles.stateCard} role="status" aria-live="polite">
+          <LoaderCircle className={styles.spinner} size={22} aria-hidden="true" />
+          <span>Loading your dashboard…</span>
+        </div>
+        <p className={styles.disclaimer}>
+          Day Well is a lifestyle tool, not medical advice.
+        </p>
+      </main>
     );
   }
-  const deleteTask = (taskId) => {
-  setDailyTasks((currentTasks) =>
-    currentTasks.filter((task) => task.id !== taskId)
-  );
-};
-function addTask(event) {
-  event.preventDefault();
 
-  if (!newTaskTitle.trim()) return;
-
-  const newTask = {
-    id: Date.now(),
-    title: newTaskTitle.trim(),
-    category: newTaskCategory,
-    time: newTaskTime || "Anytime",
-    icon:
-  newTaskCategory === "Personal" ? (
-    <UserRound size={22} />
-  ) : newTaskCategory === "Nutrition" ? (
-    <Utensils size={22} />
-  ) : newTaskCategory === "Movement" ? (
-    <Footprints size={22} />
-  ) : (
-    <Moon size={22} />
-  ),
-    done: false,
-    essential: newTaskEssential,
-  };
-
-  setDailyTasks((previousTasks) => [...previousTasks, newTask]);
-
-  setNewTaskTitle("");
-  setNewTaskEssential(false);
-  setNewTaskCategory("Personal");
-  setNewTaskTime("");
-  setShowForm(false);
-}
+  if (error) {
+    return (
+      <main className={styles.dashboard}>
+        <section className={styles.stateCard} role="alert">
+          <AlertCircle size={24} aria-hidden="true" />
+          <div className={styles.stateCopy}>
+            <h1>Your dashboard couldn’t load</h1>
+            <p>{error}</p>
+            <button
+              className={styles.primaryButton}
+              type="button"
+              onClick={reload}
+            >
+              Try again
+            </button>
+          </div>
+        </section>
+        <p className={styles.disclaimer}>
+          Day Well is a lifestyle tool, not medical advice.
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main className={styles.dashboard}>
-      <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>YOUR WELLNESS SPACE</p>
-          <h1>Good morning, Sarah <span>☀️</span></h1>
-          <p className={styles.subtitle}>
-            Small steps today, stronger habits tomorrow.
-          </p>
-        </div>
-
-        <div className={styles.dateBadge}>
-            <CalendarDays size={16} />
-          {formattedDate}
-        </div>
-      </header>
-
-      <section className={styles.summary}>
-        <div className={styles.progressCard}>
-          <p className={styles.cardLabel}>TODAY'S PROGRESS</p>
-          <h2>{progress}%</h2>
-          <p>{completedTasks} of {visibleTasks.length} tasks completed</p>
-          <div className={styles.progressTrack}>
-            <div
-              className={styles.progressFill}
-              style={{ width: `${progress}%` }}
-            />
+      <div className={styles.content}>
+        <header className={styles.pageHeader}>
+          <div className={styles.greeting}>
+            <p className={styles.eyebrow}>YOUR DAYWELL DASHBOARD</p>
+            <h1>
+              {timeGreeting}
+              {firstName ? `, ${firstName}` : ""}.
+            </h1>
+            <p className={styles.supportingText}>
+              Small steps count. Start where you are.
+            </p>
+            <p className={styles.dateLabel}>
+              <CalendarDays size={16} aria-hidden="true" />
+              <span>{todayLabel}</span>
+            </p>
           </div>
-          <p className={styles.progressMessage}>
-            {progress === 100
-              ? "Amazing! You completed your plan. 🌟"
-              : "Every little step counts. Keep going! 🌱"}
-          </p>
-        </div>
 
-        <div className={styles.energyCard}>
-  <p className={styles.cardLabel}>ENERGY TODAY</p>
-  <h3 className={styles.energyQuestion}>How are you feeling?</h3>
-
-  <div className={styles.energyOptions}>
-    <button
-      type="button"
-      className={`${styles.energyOption} ${energy === "Low" ? styles.energySelected : ""}`}
-      onClick={() => setEnergy("Low")}
-    >
-      <CloudSun size={24} strokeWidth={1.8} />
-      <span>Low</span>
-    </button>
-
-    <button
-      type="button"
-      className={`${styles.energyOption} ${energy === "Okay" ? styles.energySelected : ""}`}
-      onClick={() => setEnergy("Okay")}
-    >
-      <Leaf size={24} strokeWidth={1.8} />
-      <span>Okay</span>
-    </button>
-
-    <button
-      type="button"
-      className={`${styles.energyOption} ${energy === "Good" ? styles.energySelected : ""}`}
-      onClick={() => setEnergy("Good")}
-    >
-      <Sun size={24} strokeWidth={1.8} />
-      <span>Good</span>
-    </button>
-  </div>
-
-  <p className={styles.energyFeedback}>
-    {energy === "Low"
-      ? "Take it gently today. 🌿"
-      : energy === "Okay"
-      ? "One step at a time. 🌱"
-      : "Glad you're feeling good! ☀️"}
-  </p>
-</div>
-
-        <div className={styles.sleepCard}>
-  <MoonStar size={28} className={styles.sleepIcon} />
-
-  <p className={styles.cardLabel}>LAST NIGHT'S SLEEP</p>
-
-  <h2>7h 30m</h2>
-
-  <p>Your sleep summary</p>
-</div>
-      </section>
-
-      <section className={styles.planSection}>
-<div className={styles.lightDayCard}>
-  <div className={styles.lightDayInfo}>
-    <div className={styles.lightDayIcon}>
-      <Leaf size={24} />
-    </div>
-
-    <div>
-      <h3>Light Day Mode</h3>
-      <p>Focus on your essential tasks today.</p>
-    </div>
-  </div>
-
-  <button
-    type="button"
-    className={`${styles.lightDayToggle} ${
-      lightDay ? styles.toggleActive : ""
-    }`}
-    onClick={() => setLightDay(!lightDay)}
-    aria-label="Toggle Light Day Mode"
-    aria-pressed={lightDay}
-  >
-    <span className={styles.toggleCircle}></span>
-  </button>
-</div>
-
-        <div className={styles.sectionHeader}>
-          <div>
-            <p className={styles.eyebrow}>YOUR ROUTINE</p>
-            <h2>Today's little steps</h2>
-          </div>
-          <span className={styles.taskCount}>
-            {completedTasks}/{visibleTasks.length}
-          </span>
-        </div>
-
-        <div className={styles.taskList}>
-          {visibleTasks.map((task) => (
-            <div
-              key={task.id}
-              className={`${styles.task} ${task.done ? styles.completed : ""}`}
-            >
-              <button
-                className={styles.checkButton}
-                onClick={() => toggleTask(task.id)}
-                aria-label={`Mark ${task.title} ${task.done ? "incomplete" : "complete"}`}
-              >
-                {task.done ? "✓" : ""}
-              </button>
-
-              <span className={styles.taskIcon}>{getTaskIcon(task.category)}</span>
-
-              <div className={styles.taskInfo}>
-                <h3>{task.title}</h3>
-                <p>{task.category} ·{formatTime(task.time)}</p>
+          <section className={styles.energyCard} aria-labelledby="energy-title">
+            <div className={styles.energyHeading}>
+              <div>
+                <p className={styles.eyebrow}>ENERGY CHECK-IN</p>
+                <h2 id="energy-title">How is your energy today?</h2>
               </div>
-
-              {task.done && <span className={styles.doneLabel}>Done</span>}
-              <button
-  type="button"
-  className={styles.deleteTaskButton}
-  onClick={() => deleteTask(task.id)}
-  aria-label="Delete task"
->
-  <Trash2 size={18} />
-</button>
             </div>
-            
-          ))}
+            <div
+              className={styles.energyOptions}
+              role="group"
+              aria-label="Choose your energy level"
+            >
+              {ENERGY_LEVELS.map(({ value, label, Icon }) => (
+                <button
+                  className={`${styles.energyOption} ${
+                    energy === value ? styles.energySelected : ""
+                  }`}
+                  type="button"
+                  key={value}
+                  aria-pressed={energy === value}
+                  onClick={() => handleEnergyChange(value)}
+                >
+                  <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </header>
+
+        {isLightDay && (
+          <div className={styles.lightDayBanner} role="status">
+            <Leaf size={18} aria-hidden="true" />
+            <p>
+              <strong>Light Day</strong>
+              <span>
+                {showAllTasks
+                  ? "Showing your full task list."
+                  : "Showing essential tasks first."}
+              </span>
+            </p>
+            {hiddenTaskCount > 0 && (
+              <button
+                type="button"
+                className={styles.showAllButton}
+                aria-pressed={showAllTasks}
+                onClick={() => setShowAllTasks((visible) => !visible)}
+              >
+                {showAllTasks ? "Show essential only" : "Show all"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {scheduleNotice && !panel && (
+          <div className={styles.lightDayBanner} role="status">
+            <CheckCircle2 size={18} aria-hidden="true" />
+            <p>
+              <strong>Step saved</strong>
+              <span>{scheduleNotice}</span>
+            </p>
+          </div>
+        )}
+
+        {actionError && !panel && (
+          <div className={styles.actionError} role="alert">
+            <AlertCircle size={18} aria-hidden="true" />
+            <p>{actionError}</p>
+            <button
+              type="button"
+              aria-label="Dismiss message"
+              onClick={clearActionError}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        <div className={styles.dashboardGrid}>
+          <section
+            className={styles.progressCard}
+            aria-labelledby="progress-title"
+          >
+            <div className={styles.cardHeading}>
+              <div>
+                <p className={styles.eyebrow}>YOUR PROGRESS</p>
+                <h2 id="progress-title">Today and this week</h2>
+              </div>
+            </div>
+
+            <div className={styles.todayProgress}>
+              <div
+                className={styles.progressRing}
+                role="img"
+                aria-label={`${progress}% complete: ${doneCount} of ${progressTotal} non-skipped tasks done`}
+              >
+                <svg viewBox="0 0 84 84" aria-hidden="true">
+                  <circle
+                    className={styles.ringTrack}
+                    cx="42"
+                    cy="42"
+                    r="34"
+                    pathLength="100"
+                  />
+                  <circle
+                    className={styles.ringValue}
+                    cx="42"
+                    cy="42"
+                    r="34"
+                    pathLength="100"
+                    strokeDasharray="100 100"
+                    strokeDashoffset={100 - progress}
+                  />
+                </svg>
+                <span>{progress}%</span>
+              </div>
+              <div className={styles.progressSummary}>
+                <h3>Today’s progress</h3>
+                <p>
+                  {doneCount} of {progressTotal} non-skipped{" "}
+                  {progressTotal === 1 ? "task" : "tasks"} done
+                </p>
+                {skippedCount > 0 && (
+                  <p className={styles.skippedSummary}>
+                    {skippedCount} skipped {skippedCount === 1 ? "task" : "tasks"}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.weeklySection}>
+              <div className={styles.weeklyHeading}>
+                <h3>Weekly progress</h3>
+                <span>Last 7 days</span>
+              </div>
+              {weekly === null || weekly.length === 0 ? (
+                <p className={styles.weeklyEmpty}>
+                  Weekly progress isn’t available right now.
+                </p>
+              ) : (
+                <ul className={styles.weeklyList} aria-label="Weekly progress">
+                  {weekly.map((item) => (
+                    <li
+                      className={styles.weeklyDay}
+                      key={item.date}
+                      aria-label={`${formatWeekDate(item.date)}: ${item.progress}% progress`}
+                    >
+                      <span className={styles.weekDayName}>{item.day}</span>
+                      <span
+                        className={styles.weeklyIndicator}
+                        role="img"
+                        aria-label={`${item.progress}%`}
+                      >
+                        <svg viewBox="0 0 36 36" aria-hidden="true">
+                          <circle
+                            className={styles.weeklyTrack}
+                            cx="18"
+                            cy="18"
+                            r="15"
+                            pathLength="100"
+                          />
+                          <circle
+                            className={styles.weeklyValue}
+                            cx="18"
+                            cy="18"
+                            r="15"
+                            pathLength="100"
+                            strokeDasharray="100 100"
+                            strokeDashoffset={100 - item.progress}
+                          />
+                        </svg>
+                      </span>
+                      <span className={styles.weekProgressValue}>
+                        {item.progress}%
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          <section className={styles.tasksCard} aria-labelledby="tasks-title">
+            <div className={styles.tasksHeading}>
+              <div>
+                <p className={styles.eyebrow}>YOUR ROUTINE</p>
+                <h2 id="tasks-title">Today’s steps</h2>
+              </div>
+              {tasks.length > 0 && (
+                <button
+                  className={styles.addButton}
+                  type="button"
+                  onClick={openAddPanel}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  <span>Add a step</span>
+                </button>
+              )}
+            </div>
+
+            {tasks.length === 0 ? (
+              <div className={styles.emptyState}>
+                <CheckCircle2 size={28} aria-hidden="true" />
+                <h3>A fresh start</h3>
+                <p>
+                  Add a small step to make today’s routine your own.
+                </p>
+                <button
+                  className={styles.primaryButton}
+                  type="button"
+                  onClick={openAddPanel}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  Add your first step
+                </button>
+              </div>
+            ) : (
+              <>
+                {groups.length > 0 ? (
+                  <div className={styles.taskGroups} aria-label="Tasks by time">
+                    {groups.map((group) => (
+                      <section
+                        className={styles.taskGroup}
+                        key={group.name}
+                        aria-labelledby={`group-${group.name.toLowerCase()}`}
+                      >
+                        <h3
+                          className={styles.groupHeading}
+                          id={`group-${group.name.toLowerCase()}`}
+                        >
+                          {group.name}
+                          <span>{group.tasks.length}</span>
+                        </h3>
+                        <ul className={styles.taskList}>
+                          {group.tasks.map((task) => (
+                            <li key={task.id}>
+                              <TaskRow
+                                task={task}
+                                displayTime={formatTaskTime(task.time)}
+                                onDone={() => void markDone(task.id)}
+                                onSkip={() =>
+                                  void (task.status === "skipped"
+                                    ? markPending(task.id)
+                                    : markSkipped(task.id))
+                                }
+                                onEdit={() => openEditPanel(task)}
+                                onDelete={() => confirmDelete(task)}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={styles.noActiveTasks}>
+                    <CheckCircle2 size={22} aria-hidden="true" />
+                    <p>
+                      {isLightDay && allEssentialStepsDone
+                        ? "All your essential steps are done. Nice work!"
+                        : isLightDay && !showAllTasks && essentialTasks.length === 0
+                          ? "No essential steps are set for today. Show all to view your full routine."
+                          : isLightDay && !showAllTasks
+                            ? "No essential steps are visible. You can show the full list above."
+                            : "You’re all caught up for now."}
+                    </p>
+                  </div>
+                )}
+
+                {completedTasks.length > 0 && (
+                  <details className={styles.completedSection}>
+                    <summary>
+                      <span>Completed tasks</span>
+                      <span className={styles.completedCount}>
+                        {completedTasks.length}
+                      </span>
+                    </summary>
+                    <ul className={styles.taskList}>
+                      {completedTasks.map((task) => (
+                        <li key={task.id}>
+                          <TaskRow
+                            task={task}
+                            displayTime={formatTaskTime(task.time)}
+                            onReopen={() => void markPending(task.id)}
+                            onEdit={() => openEditPanel(task)}
+                            onDelete={() => confirmDelete(task)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </>
+            )}
+          </section>
         </div>
 
-<button
-  className={styles.addTaskButton}
-  onClick={() => setShowForm(!showForm)}
->
-  + Add a little step
-</button>
+        <p className={styles.disclaimer}>
+          Day Well is a lifestyle tool, not medical advice.
+        </p>
+      </div>
 
-{showForm && (
-  <form className={styles.addTaskForm} onSubmit={addTask}>
-    <h3>Add a new routine</h3>
-
-    <input
-      type="text"
-      placeholder="What would you like to do?"
-      value={newTaskTitle}
-      onChange={(event) => setNewTaskTitle(event.target.value)}
-      required
-    />
-
-    <select
-      value={newTaskCategory}
-      onChange={(event) => setNewTaskCategory(event.target.value)}
-    >
-      <option value="Personal">Personal</option>
-      <option value="Nutrition">Nutrition</option>
-      <option value="Movement">Movement</option>
-      <option value="Rest">Rest</option>
-    </select>
-
-    <input
-      type="time"
-      value={newTaskTime}
-      onChange={(event) => setNewTaskTime(event.target.value)}
-    />
-    <label className={styles.essentialLabel}>
-  <input
-    type="checkbox"
-    checked={newTaskEssential}
-    onChange={(e) => setNewTaskEssential(e.target.checked)}
-  />
-  Mark as an essential task
-</label>
-
-    <div className={styles.formActions}>
-      <button type="submit" className={styles.submitTaskButton}>
-        Add Task
-      </button>
-
-      <button
-        type="button"
-        className={styles.cancelTaskButton}
-        onClick={() => setShowForm(false)}
-      >
-        Cancel
-      </button>
-    </div>
-  </form>
-)}
-
-      </section>
-
-      <section className={styles.weeklySection}>
-  <div className={styles.sectionHeader}>
-    <div>
-      <p className={styles.cardLabel}>YOUR JOURNEY</p>
-      <h2>Weekly progress</h2>
-    </div>
-    <span className={styles.weeklyLabel}>Last 7 days</span>
-  </div>
-<p className={styles.weeklySummary}>
-  Your average progress this week is{" "}
-  <strong>{weeklyAverage}%</strong>. Keep taking small steps every day!
-</p>
-  <div className={styles.weeklyChart}>
-    {<div className={styles.weeklyChart}>
-  {weeklyData.map((item) => (
-    <div className={styles.weeklyDay} key={item.day}>
-      <div className={styles.weeklyBarArea}>
-  <span className={styles.weeklyPercentage}>
-    {item.progress}%
-  </span>
-
-  <div
-    className={styles.weeklyBar}
-    style={{ height: `${item.progress}%` }}
-  ></div>
-</div>
-
-      <span className={styles.weeklyDayLabel}>{item.day}</span>
-    </div>
-  ))}
-</div>}
-  </div>
-</section>
-
-      <section className={styles.quoteCard}>
-        <span>🌱</span>
-        <div>
-          <h2>A gentle reminder</h2>
-          <p>
-            You don't have to do everything perfectly.
-            Taking care of yourself is progress, too.
-          </p>
-        </div>
-      </section>
+      {panel && (
+        <TaskEditorPanel
+          key={panel.mode === "edit" ? `edit-${panel.task.id}` : "add"}
+          task={panel.mode === "edit" ? panel.task : null}
+          actionError={actionError}
+          clearActionError={clearActionError}
+          onSave={savePanelTask}
+          onClose={() => setPanel(null)}
+        />
+      )}
     </main>
   );
 }
+
+export default DashboardPage;

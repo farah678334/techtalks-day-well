@@ -79,13 +79,17 @@ async function fetchRecentCheckins() {
   if (!response.ok || !Array.isArray(result?.data)) {
     throw new Error("Your last 7 days couldn’t be loaded.");
   }
-  const moodByDate = new Map(
-    result.data.map((item) => [item.checkin_date, item.mood_level ?? null])
+  const checkinByDate = new Map(
+    result.data.map((item) => [item.checkin_date, item])
   );
-  return days.map((day) => ({
-    ...day,
-    mood: moodByDate.get(day.date) ?? null,
-  }));
+  return days.map((day) => {
+    const checkin = checkinByDate.get(day.date) ?? null;
+    return {
+      ...day,
+      checkin,
+      mood: checkin?.mood_level ?? null,
+    };
+  });
 }
 
 function getErrorMessage(error) {
@@ -107,6 +111,8 @@ export default function DailyCheckinPage() {
   );
   const [showAllSymptoms, setShowAllSymptoms] = useState(false);
   const [recentDays, setRecentDays] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [dayLogs, setDayLogs] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -178,7 +184,33 @@ export default function DailyCheckinPage() {
     };
   }, [date, isAuthLoading, userId, router, loadAttempt]);
 
+  async function handleDayClick(day) {
+    if (selectedDate === day.date) {
+      setSelectedDate(null);
+      return;
+    }
+    setSelectedDate(day.date);
+
+    const checkinId = day.checkin?.id;
+    if (!checkinId || dayLogs[checkinId]) return;
+
+    setDayLogs((current) => ({ ...current, [checkinId]: { status: "loading" } }));
+    try {
+      const logs = await getSymptomLogs(checkinId);
+      setDayLogs((current) => ({
+        ...current,
+        [checkinId]: { status: "ready", logs },
+      }));
+    } catch {
+      setDayLogs((current) => ({
+        ...current,
+        [checkinId]: { status: "error" },
+      }));
+    }
+  }
+
   async function refreshRecent() {
+    setDayLogs({});
     try {
       setRecentDays(await fetchRecentCheckins());
     } catch {
@@ -335,6 +367,16 @@ export default function DailyCheckinPage() {
           selectedSymptomIds.has(symptom.id)
       );
   const hiddenCount = symptoms.length - visibleSymptoms.length;
+  const symptomNames = new Map(
+    symptoms.map((symptom) => [symptom.id, symptom.name])
+  );
+  const selectedDay =
+    recentDays.find((day) => day.date === selectedDate) ?? null;
+  const selectedCheckin = selectedDay?.checkin ?? null;
+  const selectedMood = MOOD_OPTIONS.find(
+    (item) => item.value === selectedDay?.mood
+  );
+  const selectedLogs = selectedCheckin ? dayLogs[selectedCheckin.id] : null;
 
   return (
     <main className={styles.main} id="main-content">
@@ -527,21 +569,96 @@ export default function DailyCheckinPage() {
                 const option = MOOD_OPTIONS.find(
                   (item) => item.value === day.mood
                 );
+                const isSelected = selectedDate === day.date;
 
                 return (
-                  <li className={styles.recentDay} key={day.date}>
-                    <span className={styles.recentFace}>
-                      {option ? (
-                        <span title={option.label}>{option.emoji}</span>
-                      ) : (
-                        <span className={styles.recentEmpty}>–</span>
-                      )}
-                    </span>
-                    <span className={styles.recentLabel}>{day.label}</span>
+                  <li key={day.date}>
+                    <button
+                      aria-pressed={isSelected}
+                      className={
+                        isSelected ? styles.recentDaySelected : styles.recentDay
+                      }
+                      onClick={() => void handleDayClick(day)}
+                      type="button"
+                    >
+                      <span className={styles.recentFace}>
+                        {option ? (
+                          <span title={option.label}>{option.emoji}</span>
+                        ) : (
+                          <span className={styles.recentEmpty}>–</span>
+                        )}
+                      </span>
+                      <span className={styles.recentLabel}>{day.label}</span>
+                    </button>
                   </li>
                 );
               })}
             </ul>
+
+            {selectedDay && (
+              <div className={styles.recentDetail}>
+                <p className={styles.detailDate}>
+                  {new Date(`${selectedDay.date}T00:00:00`).toLocaleDateString(
+                    "en-US",
+                    { weekday: "long", month: "long", day: "numeric" }
+                  )}
+                </p>
+
+                {!selectedCheckin ? (
+                  <p className={styles.detailMuted}>
+                    No check-in on this day.
+                  </p>
+                ) : (
+                  <>
+                    <p className={styles.detailMood}>
+                      <span aria-hidden="true">{selectedMood?.emoji}</span>{" "}
+                      {selectedMood?.label ?? "Mood not set"}
+                    </p>
+
+                    <p className={styles.detailLabel}>Mood tags</p>
+                    {(selectedCheckin.mood_tags ?? []).length > 0 ? (
+                      <div className={styles.detailChips}>
+                        {selectedCheckin.mood_tags.map((tag) => (
+                          <span className={styles.detailChipSelected} key={tag}>
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className={styles.detailMuted}>None</p>
+                    )}
+
+                    <p className={styles.detailLabel}>Symptoms</p>
+                    {selectedLogs?.status === "error" ? (
+                      <p className={styles.detailMuted}>
+                        Symptoms couldn’t be loaded.
+                      </p>
+                    ) : selectedLogs?.status === "ready" ? (
+                      selectedLogs.logs.length > 0 ? (
+                        <div className={styles.detailChips}>
+                          {selectedLogs.logs.map((log) => (
+                            <span className={styles.detailChip} key={log.id}>
+                              {symptomNames.get(log.symptom_id) ?? "Symptom"}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className={styles.detailMuted}>No symptoms</p>
+                      )
+                    ) : (
+                      <p className={styles.detailMuted}>Loading…</p>
+                    )}
+
+                    <p className={styles.detailLabel}>Note</p>
+                    {selectedCheckin.notes ? (
+                      <p className={styles.detailNote}>{selectedCheckin.notes}</p>
+                    ) : (
+                      <p className={styles.detailMuted}>No note</p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </section>
         )}
       </div>

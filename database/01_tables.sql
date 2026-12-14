@@ -1,5 +1,5 @@
 -- 01_tables.sql
--- Creates the 11 Day Well tables in their final form.
+-- Creates the 12 Day Well tables in their final form.
 -- Run this first, in the Supabase SQL Editor.
 -- (gen_random_uuid() is built into Supabase Postgres.)
 
@@ -149,4 +149,20 @@ create table public.symptom_logs (
               references public.daily_checkins (id) on delete cascade,
   symptom_id  uuid not null references public.symptoms (id),
   constraint unique_checkin_symptom unique (checkin_id, symptom_id)
+);
+
+-- ---------------------------------------------------------------
+-- goals: a user's own goals (Add a Goal page)
+-- status is Active or Done. Deleting the account deletes its goals.
+-- ---------------------------------------------------------------
+create table public.goals (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references public.profiles (id) on delete cascade,
+  title       text not null,
+  target      text,
+  end_date    date,
+  status      text not null default 'Active',
+  created_at  timestamptz not null default now(),
+  constraint check_goal_status
+    check (status = any (array['Active', 'Done']))
 );

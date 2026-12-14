@@ -8,31 +8,31 @@
 .container label {
   font-size: 14px;
   font-weight: 600;
-  color: #1B5E3F;
+  color: var(--foreground);
 }
 
 .input {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid #D9E2D8;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background-color: #FBFAF0;
-  color: #1B5E3F;
+  background-color: var(--surface);
+  color: var(--foreground);
   font-size: 15px;
   outline: none;
   transition: border-color 0.2s ease;
 }
 
 .input::placeholder {
-  color: #8A968B;
+  color: var(--muted-foreground);
 }
 
 .input:focus {
-  border-color: #1B5E3F;
+  border-color: var(--foreground);
 }
 
 .input:disabled {
-  background-color: #EEEEEE;
+  background-color: var(--soft-accent);
   cursor: not-allowed;
   opacity: 0.6;
 }

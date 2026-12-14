@@ -10,6 +10,18 @@ import {
 import styles from "./page.module.css";
 import profileStyles from "@/components/ProfilePlaceholder.module.css";
 
+const GENDER_OPTIONS = [
+  { value: "female", label: "Female" },
+  { value: "male", label: "Male" },
+  { value: "other", label: "Other" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
+];
+
+const THEME_OPTIONS = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
 function getErrorMessage(error) {
   return error instanceof Error ? error.message : "Please try again.";
 }
@@ -20,6 +32,9 @@ export default function SettingsPage() {
   const userId = user?.id;
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
+  const [theme, setTheme] = useState("light");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -42,9 +57,13 @@ export default function SettingsPage() {
       setLoadError("");
 
       try {
-        await getProfile();
+        const profile = await getProfile();
         if (!active) return;
-       
+        setFirstName(profile.first_name);
+        setLastName(profile.last_name);
+        setAge(profile.age === null ? "" : String(profile.age));
+        setGender(profile.gender ?? "");
+        setTheme(profile.theme);
       } catch (error) {
         if (active) {
           setLoadError(
@@ -73,15 +92,32 @@ export default function SettingsPage() {
     event.preventDefault();
     if (savingRef.current) return;
 
-    const changes = {};
-    if (firstName.trim()) changes.first_name = firstName.trim();
-    if (lastName.trim()) changes.last_name = lastName.trim();
+    const cleanFirstName = firstName.trim();
+    const cleanLastName = lastName.trim();
 
-    if (Object.keys(changes).length === 0) {
-      setSaveError("Type a new first name or last name.");
+    if (!cleanFirstName || !cleanLastName) {
+      setSaveError("Enter your first name and last name.");
       setSuccessMessage("");
       return;
     }
+
+    let ageValue = null;
+    if (age.trim() !== "") {
+      ageValue = Number(age);
+      if (!Number.isInteger(ageValue) || ageValue < 1 || ageValue > 120) {
+        setSaveError("Age must be a whole number from 1 to 120.");
+        setSuccessMessage("");
+        return;
+      }
+    }
+
+    const changes = {
+      first_name: cleanFirstName,
+      last_name: cleanLastName,
+      age: ageValue,
+      gender: gender || null,
+      theme,
+    };
 
     savingRef.current = true;
     setIsSaving(true);
@@ -89,9 +125,13 @@ export default function SettingsPage() {
     setSuccessMessage("");
 
     try {
-      await updateProfile(changes);
-      setFirstName("");
-      setLastName("");
+      const saved = await updateProfile(changes);
+      setFirstName(saved.first_name);
+      setLastName(saved.last_name);
+      setAge(saved.age === null ? "" : String(saved.age));
+      setGender(saved.gender ?? "");
+      setTheme(saved.theme);
+      document.documentElement.dataset.theme = saved.theme;
       setSuccessMessage("Your profile has been updated.");
       window.dispatchEvent(new Event("daywell-profile-updated"));
     } catch (error) {
@@ -190,6 +230,70 @@ export default function SettingsPage() {
                 value={lastName}
               />
             </div>
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="age">
+                Age
+              </label>
+              <input
+                className={styles.input}
+                disabled={isSaving}
+                id="age"
+                inputMode="numeric"
+                max={120}
+                min={1}
+                name="age"
+                onChange={(event) => handleChange(setAge, event.target.value)}
+                type="number"
+                value={age}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="gender">
+                Gender
+              </label>
+              <select
+                className={styles.input}
+                disabled={isSaving}
+                id="gender"
+                name="gender"
+                onChange={(event) =>
+                  handleChange(setGender, event.target.value)
+                }
+                value={gender}
+              >
+                <option value="">Not set</option>
+                {GENDER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <fieldset className={styles.fieldset}>
+              <legend className={styles.label}>Appearance</legend>
+              <div className={styles.themeOptions}>
+                {THEME_OPTIONS.map((option) => (
+                  <label className={styles.themeOption} key={option.value}>
+                    <input
+                      checked={theme === option.value}
+                      className={styles.themeInput}
+                      disabled={isSaving}
+                      name="theme"
+                      onChange={() => handleChange(setTheme, option.value)}
+                      type="radio"
+                      value={option.value}
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
+              <p className={styles.helper}>
+                Your choice is saved. Dark mode is coming soon to every page.
+              </p>
+            </fieldset>
 
             <button
               className={styles.saveButton}

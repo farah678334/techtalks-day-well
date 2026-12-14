@@ -2,11 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./Footer.module.css";
 
-const socialProfiles = [
-  { name: "Instagram", url: "https://www.instagram.com/hanin.maarouf/" },
-  { name: "Reddit", url: "https://www.reddit.com/user/HaninMaarouf/" },
-  { name: "LinkedIn", url: "https://linkedin.com/in/haninmaarouf" },
-];
+const socialNetworks = ["Instagram", "Reddit", "LinkedIn"];
 
 function SocialIcon({ name }) {
   if (name === "Instagram") {
@@ -102,9 +98,9 @@ export default function Footer() {
             <p className={styles.contactLabel}>Email</p>
             <a
               className={styles.contactLink}
-              href="mailto:hello@dayweelhealth.com"
+              href="mailto:hello@daywellhealth.com"
             >
-              hello@dayweelhealth.com
+              hello@daywellhealth.com
             </a>
           </section>
 
@@ -116,17 +112,11 @@ export default function Footer() {
               Follow Daywell
             </h2>
             <ul className={styles.socialList}>
-              {socialProfiles.map((profile) => (
-                <li key={profile.name}>
-                  <a
-                    className={styles.socialLink}
-                    href={profile.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${profile.name} profile (opens in a new tab)`}
-                  >
-                    <SocialIcon name={profile.name} />
-                  </a>
+              {socialNetworks.map((name) => (
+                <li key={name}>
+                  <span className={styles.socialLink}>
+                    <SocialIcon name={name} />
+                  </span>
                 </li>
               ))}
             </ul>

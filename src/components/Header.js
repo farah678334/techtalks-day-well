@@ -16,7 +16,6 @@ const navigation = [
 
 const authenticatedNavigation = [
   { label: "Dashboard", href: "/dashboard" },
-  { label: "Habits", href: "/habits" },
   { label: "Daily Check-in", href: "/daily-checkin" },
     { label: "Calendar", href: "/calendar" },
 ];

@@ -80,19 +80,20 @@
   line-height: 1.55;
 }
 
-.energyOptions {
+.moodOptions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
   margin-top: 20px;
 }
 
-.energyOption {
+.moodOption {
   display: grid;
   justify-items: center;
-  gap: 7px;
-  min-height: 112px;
-  padding: 16px 10px;
+  align-content: center;
+  gap: 6px;
+  min-height: 104px;
+  padding: 14px 6px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
@@ -100,13 +101,18 @@
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.energyOption:has(.energyInput:checked) {
+.moodOption:has(.moodInput:checked) {
   border-color: var(--primary-emphasis);
-  background: #f3f9f5;
+  background: var(--soft-accent);
   box-shadow: 0 0 0 1px var(--primary-emphasis);
 }
 
-.energyInput {
+.moodOption:has(.moodInput:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.moodInput {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -116,27 +122,54 @@
   clip-path: inset(50%);
 }
 
-.energyInput:focus-visible + .energyValue {
-  outline: 3px solid rgba(7, 146, 112, 0.3);
-  outline-offset: 4px;
+.moodFace {
+  font-size: 32px;
+  line-height: 1;
 }
 
-.energyValue {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 50%;
-  background: #edf3ee;
-  color: var(--primary-emphasis);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.energyLabel {
+.moodLabel {
   color: var(--foreground);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 650;
+  text-align: center;
+}
+
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.tag,
+.tagSelected {
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.tagSelected {
+  border-color: var(--primary-emphasis);
+  background: var(--soft-accent);
+  font-weight: 650;
+}
+
+.tag:focus-visible,
+.tagSelected:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.tag:disabled,
+.tagSelected:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .symptomList {
@@ -317,6 +350,139 @@
   background: #f8e9e5;
 }
 
+.showAllButton {
+  margin-top: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-emphasis);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.showAllButton:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.recentList {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+  list-style: none;
+}
+
+.recentDay,
+.recentDaySelected {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.recentDaySelected {
+  border-color: var(--primary-emphasis);
+  background: var(--soft-accent);
+  box-shadow: 0 0 0 1px var(--primary-emphasis);
+}
+
+.recentDay:focus-visible,
+.recentDaySelected:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.recentFace {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.recentEmpty {
+  color: var(--muted-foreground);
+}
+
+.recentLabel {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.recentDetail {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.detailDate {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.detailMood {
+  margin-top: 6px;
+  color: var(--foreground);
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.detailLabel {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.detailChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detailChip,
+.detailChipSelected {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.detailChipSelected {
+  border-color: var(--primary-emphasis);
+  background: var(--soft-accent);
+  font-weight: 650;
+}
+
+.detailNote {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.detailMuted {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
 @media (max-width: 760px) {
   .main {
     min-height: calc(100vh - 72px);
@@ -325,6 +491,23 @@
 }
 
 @media (max-width: 560px) {
+  .moodOptions {
+    gap: 6px;
+  }
+
+  .moodOption {
+    min-height: 88px;
+    padding: 10px 2px;
+  }
+
+  .moodFace {
+    font-size: 26px;
+  }
+
+  .moodLabel {
+    font-size: 11px;
+  }
+
   .symptomList {
     grid-template-columns: 1fr;
   }
@@ -345,7 +528,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .energyOption,
+  .moodOption,
+  .tag,
+  .tagSelected,
   .symptomItem,
   .notesInput,
   .saveButton {

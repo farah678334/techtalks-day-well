@@ -13,18 +13,83 @@ import {
 } from "@/services/dailyCheckins";
 import styles from "./page.module.css";
 
-const ENERGY_OPTIONS = [
-  { value: 1, label: "Low" },
-  { value: 2, label: "Okay" },
-  { value: 3, label: "Good" },
+const MOOD_OPTIONS = [
+  { value: 1, emoji: "😞", label: "Very low" },
+  { value: 2, emoji: "🙁", label: "Low" },
+  { value: 3, emoji: "😐", label: "Okay" },
+  { value: 4, emoji: "🙂", label: "Good" },
+  { value: 5, emoji: "😄", label: "Great" },
 ];
 
-function todayString() {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
+const MOOD_TAGS = [
+  "Calm",
+  "Happy",
+  "Grateful",
+  "Hopeful",
+  "Focused",
+  "Tired",
+  "Anxious",
+  "Stressed",
+  "Sad",
+  "Irritable",
+];
+
+const COMMON_SYMPTOMS = [
+  "Fatigue",
+  "Headache",
+  "Anxiety",
+  "Nausea",
+  "Poor sleep",
+  "Brain fog",
+];
+
+function dateToString(value) {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function todayString() {
+  return dateToString(new Date());
+}
+
+function lastSevenDays() {
+  const days = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const day = new Date();
+    day.setDate(day.getDate() - offset);
+    days.push({
+      date: dateToString(day),
+      label: day.toLocaleDateString("en-US", { weekday: "short" }),
+    });
+  }
+  return days;
+}
+
+async function fetchRecentCheckins() {
+  const days = lastSevenDays();
+  const from = days[0].date;
+  const to = days[days.length - 1].date;
+  const response = await fetch(
+    `/api/daily-checkins?from=${from}&to=${to}`,
+    { credentials: "same-origin", cache: "no-store" }
+  );
+  const result = await response.json();
+  if (!response.ok || !Array.isArray(result?.data)) {
+    throw new Error("Your last 7 days couldn’t be loaded.");
+  }
+  const checkinByDate = new Map(
+    result.data.map((item) => [item.checkin_date, item])
+  );
+  return days.map((day) => {
+    const checkin = checkinByDate.get(day.date) ?? null;
+    return {
+      ...day,
+      checkin,
+      mood: checkin?.mood_level ?? null,
+    };
+  });
 }
 
 function getErrorMessage(error) {
@@ -37,12 +102,17 @@ export default function DailyCheckinPage() {
   const userId = user?.id;
   const [date, setDate] = useState("");
   const [symptoms, setSymptoms] = useState([]);
-  const [energyLevel, setEnergyLevel] = useState(null);
+  const [moodLevel, setMoodLevel] = useState(null);
+  const [moodTags, setMoodTags] = useState([]);
   const [notes, setNotes] = useState("");
   const [savedLogs, setSavedLogs] = useState([]);
   const [selectedSymptomIds, setSelectedSymptomIds] = useState(
     () => new Set()
   );
+  const [showAllSymptoms, setShowAllSymptoms] = useState(false);
+  const [recentDays, setRecentDays] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [dayLogs, setDayLogs] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
@@ -91,7 +161,8 @@ export default function DailyCheckinPage() {
 
         if (!active) return;
         setSymptoms(availableSymptoms);
-        setEnergyLevel(checkin?.energy_level ?? null);
+        setMoodLevel(checkin?.mood_level ?? null);
+        setMoodTags(checkin?.mood_tags ?? []);
         setNotes(checkin?.notes ?? "");
         setSavedLogs(logs);
         setSelectedSymptomIds(new Set(logs.map((log) => log.symptom_id)));
@@ -113,8 +184,67 @@ export default function DailyCheckinPage() {
     };
   }, [date, isAuthLoading, userId, router, loadAttempt]);
 
-  function handleEnergyChange(value) {
-    setEnergyLevel(value);
+  async function handleDayClick(day) {
+    if (selectedDate === day.date) {
+      setSelectedDate(null);
+      return;
+    }
+    setSelectedDate(day.date);
+
+    const checkinId = day.checkin?.id;
+    if (!checkinId || dayLogs[checkinId]) return;
+
+    setDayLogs((current) => ({ ...current, [checkinId]: { status: "loading" } }));
+    try {
+      const logs = await getSymptomLogs(checkinId);
+      setDayLogs((current) => ({
+        ...current,
+        [checkinId]: { status: "ready", logs },
+      }));
+    } catch {
+      setDayLogs((current) => ({
+        ...current,
+        [checkinId]: { status: "error" },
+      }));
+    }
+  }
+
+  async function refreshRecent() {
+    setDayLogs({});
+    try {
+      setRecentDays(await fetchRecentCheckins());
+    } catch {
+      setRecentDays([]);
+    }
+  }
+
+  useEffect(() => {
+    if (isAuthLoading || !userId || !date) return;
+    let active = true;
+    fetchRecentCheckins()
+      .then((days) => {
+        if (active) setRecentDays(days);
+      })
+      .catch(() => {
+        if (active) setRecentDays([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [date, isAuthLoading, userId]);
+
+  function handleMoodChange(value) {
+    setMoodLevel(value);
+    setSaveError("");
+    setSuccessMessage("");
+  }
+
+  function handleTagToggle(tag) {
+    setMoodTags((current) =>
+      current.includes(tag)
+        ? current.filter((item) => item !== tag)
+        : [...current, tag]
+    );
     setSaveError("");
     setSuccessMessage("");
   }
@@ -132,7 +262,7 @@ export default function DailyCheckinPage() {
 
   async function handleSave(event) {
     event.preventDefault();
-    if (savingRef.current || energyLevel === null || !date) return;
+    if (savingRef.current || moodLevel === null || !date) return;
 
     savingRef.current = true;
     setIsSaving(true);
@@ -142,11 +272,13 @@ export default function DailyCheckinPage() {
     try {
       const checkin = await saveDailyCheckin({
         checkin_date: date,
-        energy_level: energyLevel,
+        mood_level: moodLevel,
+        mood_tags: moodTags,
         notes: notes.trim() || null,
       });
 
-      setEnergyLevel(checkin.energy_level);
+      setMoodLevel(checkin.mood_level ?? null);
+      setMoodTags(checkin.mood_tags ?? []);
       setNotes(checkin.notes ?? "");
 
       const logsBySymptom = new Map(
@@ -211,6 +343,7 @@ export default function DailyCheckinPage() {
       } else {
         setSuccessMessage("Your check-in has been saved.");
       }
+      void refreshRecent();
     } catch (error) {
       setSaveError(
         `Your check-in couldn’t be saved. ${getErrorMessage(error)}`
@@ -226,9 +359,24 @@ export default function DailyCheckinPage() {
     setLoadAttempt((current) => current + 1);
   }
 
-  const savedSymptomIds = new Set(
-    savedLogs.map((log) => log.symptom_id)
+  const visibleSymptoms = showAllSymptoms
+    ? symptoms
+    : symptoms.filter(
+        (symptom) =>
+          COMMON_SYMPTOMS.includes(symptom.name) ||
+          selectedSymptomIds.has(symptom.id)
+      );
+  const hiddenCount = symptoms.length - visibleSymptoms.length;
+  const symptomNames = new Map(
+    symptoms.map((symptom) => [symptom.id, symptom.name])
   );
+  const selectedDay =
+    recentDays.find((day) => day.date === selectedDate) ?? null;
+  const selectedCheckin = selectedDay?.checkin ?? null;
+  const selectedMood = MOOD_OPTIONS.find(
+    (item) => item.value === selectedDay?.mood
+  );
+  const selectedLogs = selectedCheckin ? dayLogs[selectedCheckin.id] : null;
 
   return (
     <main className={styles.main} id="main-content">
@@ -271,30 +419,57 @@ export default function DailyCheckinPage() {
           </p>
         ) : !loadError ? (
           <form className={styles.form} onSubmit={handleSave}>
-            <section className={styles.card} aria-labelledby="energy-title">
+            <section className={styles.card} aria-labelledby="mood-title">
               <fieldset className={styles.fieldset}>
-                <legend className={styles.sectionHeading} id="energy-title">
-                  How is your energy today?
+                <legend className={styles.sectionHeading} id="mood-title">
+                  How is your mood today?
                 </legend>
-                <div className={styles.energyOptions}>
-                  {ENERGY_OPTIONS.map((option) => (
-                    <label
-                      className={styles.energyOption}
-                      key={option.value}
-                    >
+                <div className={styles.moodOptions}>
+                  {MOOD_OPTIONS.map((option) => (
+                    <label className={styles.moodOption} key={option.value}>
                       <input
-                        checked={energyLevel === option.value}
-                        className={styles.energyInput}
+                        checked={moodLevel === option.value}
+                        className={styles.moodInput}
                         disabled={isSaving}
-                        name="energy-level"
+                        name="mood-level"
                         type="radio"
                         value={option.value}
-                        onChange={() => handleEnergyChange(option.value)}
+                        onChange={() => handleMoodChange(option.value)}
                       />
-                      <span className={styles.energyValue}>{option.value}</span>
-                      <span className={styles.energyLabel}>{option.label}</span>
+                      <span className={styles.moodFace} aria-hidden="true">
+                        {option.emoji}
+                      </span>
+                      <span className={styles.moodLabel}>{option.label}</span>
                     </label>
                   ))}
+                </div>
+              </fieldset>
+            </section>
+
+            <section className={styles.card} aria-labelledby="tags-title">
+              <fieldset className={styles.fieldset}>
+                <legend className={styles.sectionHeading} id="tags-title">
+                  What describes it? (Optional)
+                </legend>
+                <div className={styles.tagList}>
+                  {MOOD_TAGS.map((tag) => {
+                    const selected = moodTags.includes(tag);
+
+                    return (
+                      <button
+                        aria-pressed={selected}
+                        className={
+                          selected ? styles.tagSelected : styles.tag
+                        }
+                        disabled={isSaving}
+                        key={tag}
+                        onClick={() => handleTagToggle(tag)}
+                        type="button"
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
                 </div>
               </fieldset>
             </section>
@@ -307,38 +482,41 @@ export default function DailyCheckinPage() {
              
               </div>
               {symptoms.length > 0 ? (
-                <ul className={styles.symptomList}>
-                  {symptoms.map((symptom) => {
-                    const selected = selectedSymptomIds.has(symptom.id);
-                    const saved = savedSymptomIds.has(symptom.id);
-                    const inputId = `symptom-${symptom.id}`;
+                <>
+                  <div className={styles.tagList}>
+                    {visibleSymptoms.map((symptom) => {
+                      const selected = selectedSymptomIds.has(symptom.id);
 
-                    return (
-                      <li className={styles.symptomItem} key={symptom.id}>
-                        <label
-                          className={styles.symptomLabel}
-                          htmlFor={inputId}
+                      return (
+                        <button
+                          aria-pressed={selected}
+                          className={
+                            selected ? styles.tagSelected : styles.tag
+                          }
+                          disabled={isSaving}
+                          key={symptom.id}
+                          onClick={() =>
+                            handleSymptomChange(symptom.id, !selected)
+                          }
+                          type="button"
                         >
-                          <input
-                            checked={selected}
-                            className={styles.checkbox}
-                            disabled={isSaving}
-                            id={inputId}
-                            type="checkbox"
-                            onChange={(event) =>
-                              handleSymptomChange(
-                                symptom.id,
-                                event.target.checked
-                              )
-                            }
-                          />
-                          <span>{symptom.name}</span>
-                        
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
+                          {symptom.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(hiddenCount > 0 || showAllSymptoms) && (
+                    <button
+                      className={styles.showAllButton}
+                      type="button"
+                      onClick={() => setShowAllSymptoms((current) => !current)}
+                    >
+                      {showAllSymptoms
+                        ? "Show fewer symptoms"
+                        : "Show all symptoms"}
+                    </button>
+                  )}
+                </>
               ) : (
                 <p className={styles.emptyState}>
                   No symptoms are available right now.
@@ -373,13 +551,116 @@ export default function DailyCheckinPage() {
               <button
                 className={styles.saveButton}
                 type="submit"
-                disabled={isSaving || energyLevel === null}
+                disabled={isSaving || moodLevel === null}
               >
                 {isSaving ? "Saving…" : "Save Check-in"}
               </button>
             </div>
           </form>
         ) : null}
+
+        {recentDays.length > 0 && !loadError && (
+          <section className={styles.card} aria-labelledby="recent-title">
+            <h2 className={styles.sectionHeading} id="recent-title">
+              Your last 7 days
+            </h2>
+            <ul className={styles.recentList}>
+              {recentDays.map((day) => {
+                const option = MOOD_OPTIONS.find(
+                  (item) => item.value === day.mood
+                );
+                const isSelected = selectedDate === day.date;
+
+                return (
+                  <li key={day.date}>
+                    <button
+                      aria-pressed={isSelected}
+                      className={
+                        isSelected ? styles.recentDaySelected : styles.recentDay
+                      }
+                      onClick={() => void handleDayClick(day)}
+                      type="button"
+                    >
+                      <span className={styles.recentFace}>
+                        {option ? (
+                          <span title={option.label}>{option.emoji}</span>
+                        ) : (
+                          <span className={styles.recentEmpty}>–</span>
+                        )}
+                      </span>
+                      <span className={styles.recentLabel}>{day.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {selectedDay && (
+              <div className={styles.recentDetail}>
+                <p className={styles.detailDate}>
+                  {new Date(`${selectedDay.date}T00:00:00`).toLocaleDateString(
+                    "en-US",
+                    { weekday: "long", month: "long", day: "numeric" }
+                  )}
+                </p>
+
+                {!selectedCheckin ? (
+                  <p className={styles.detailMuted}>
+                    No check-in on this day.
+                  </p>
+                ) : (
+                  <>
+                    <p className={styles.detailMood}>
+                      <span aria-hidden="true">{selectedMood?.emoji}</span>{" "}
+                      {selectedMood?.label ?? "Mood not set"}
+                    </p>
+
+                    <p className={styles.detailLabel}>Mood tags</p>
+                    {(selectedCheckin.mood_tags ?? []).length > 0 ? (
+                      <div className={styles.detailChips}>
+                        {selectedCheckin.mood_tags.map((tag) => (
+                          <span className={styles.detailChipSelected} key={tag}>
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className={styles.detailMuted}>None</p>
+                    )}
+
+                    <p className={styles.detailLabel}>Symptoms</p>
+                    {selectedLogs?.status === "error" ? (
+                      <p className={styles.detailMuted}>
+                        Symptoms couldn’t be loaded.
+                      </p>
+                    ) : selectedLogs?.status === "ready" ? (
+                      selectedLogs.logs.length > 0 ? (
+                        <div className={styles.detailChips}>
+                          {selectedLogs.logs.map((log) => (
+                            <span className={styles.detailChip} key={log.id}>
+                              {symptomNames.get(log.symptom_id) ?? "Symptom"}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className={styles.detailMuted}>No symptoms</p>
+                      )
+                    ) : (
+                      <p className={styles.detailMuted}>Loading…</p>
+                    )}
+
+                    <p className={styles.detailLabel}>Note</p>
+                    {selectedCheckin.notes ? (
+                      <p className={styles.detailNote}>{selectedCheckin.notes}</p>
+                    ) : (
+                      <p className={styles.detailMuted}>No note</p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </main>
   );

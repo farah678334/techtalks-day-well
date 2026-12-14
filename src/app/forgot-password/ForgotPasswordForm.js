@@ -55,15 +55,11 @@ function ResetPasswordFields({ initialEmail }) {
     setIsSubmitting(true);
 
     try {
-      const redirectTo =
-        process.env.NEXT_PUBLIC_AUTH_REDIRECT_URL ||
-        (process.env.NEXT_PUBLIC_SITE_URL
-          ? new URL(
-              "/forgot-password",
-              process.env.NEXT_PUBLIC_SITE_URL
-            ).toString()
-          : undefined);
-      const options = redirectTo ? { redirectTo } : undefined;
+            const redirectTo = new URL(
+        "/reset-password",
+        window.location.origin
+      ).toString();
+      const options = { redirectTo };
       const { error } = await createClient().auth.resetPasswordForEmail(
         normalizedEmail,
         options

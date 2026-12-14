@@ -44,6 +44,54 @@
   cursor: wait;
 }
 
+.fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+}
+
+.themeOptions {
+  display: flex;
+  gap: 10px;
+}
+
+.themeOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.themeOption:has(.themeInput:checked) {
+  border-color: var(--primary-emphasis);
+  background: var(--soft-accent);
+  font-weight: 650;
+}
+
+.themeOption:has(.themeInput:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.themeInput {
+  accent-color: var(--primary-emphasis);
+}
+
+.helper {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .saveButton {
   display: inline-flex;
   align-items: center;
@@ -132,6 +180,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .input,
+  .themeOption,
   .saveButton {
     transition: none;
   }

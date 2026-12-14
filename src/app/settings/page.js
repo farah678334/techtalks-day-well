@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { applyTheme } from "@/lib/theme";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
   getProfile,
@@ -131,7 +132,7 @@ export default function SettingsPage() {
       setAge(saved.age === null ? "" : String(saved.age));
       setGender(saved.gender ?? "");
       setTheme(saved.theme);
-      document.documentElement.dataset.theme = saved.theme;
+      applyTheme(saved.theme);
       setSuccessMessage("Your profile has been updated.");
       window.dispatchEvent(new Event("daywell-profile-updated"));
     } catch (error) {
@@ -291,7 +292,7 @@ export default function SettingsPage() {
                 ))}
               </div>
               <p className={styles.helper}>
-                Your choice is saved. Dark mode is coming soon to every page.
+                Your choice is saved and used on every page.
               </p>
             </fieldset>
 

@@ -85,7 +85,7 @@
 
 .conditionRow:has(.checkbox:checked) {
   border-color: rgba(7, 146, 112, 0.45);
-  background: #f3f9f5;
+  background: var(--soft-accent);
 }
 
 .conditionLabel {

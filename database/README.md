@@ -9,11 +9,12 @@ Supabase project. Run them in the Supabase **SQL Editor**, in this order:
 | 2 | `02_rls_policies.sql` | Turns on Row Level Security and sets who can do what |
 | 3 | `03_profile_trigger.sql` | Creates a profile automatically when a user signs up |
 | 4 | `04_seed_conditions_symptoms.sql` | Adds the 19 conditions and 15 symptoms |
+| 7 | `07_health_records.sql` | Creates the `health_records` table (medications, allergies, vaccinations) with its grants and RLS policy |
 | 8 | `08_account_delete.sql` | Account deletion: cascade deletes, the `account_registry` table, and `delete_my_account()`. Run it on an existing database. |
 | 9 | `09_admin.sql` | The `admins` table and the admin functions (overview, users list, delete user). Run it after 08. |
 
 To run one: open the SQL Editor, click **New query**, paste the file, click **Run**.
-Scripts 1 to 3 are for a **new empty** project. Running them again on an existing
+Scripts 1 to 3 and 7 are for a **new empty** project. Running them again on an existing
 database fails with "already exists". Script 4 is safe to run twice.
 
 The scripts contain no passwords, keys or test users.
@@ -36,6 +37,7 @@ The scripts contain no passwords, keys or test users.
 | `goals` | A user's own goals for the Add a Goal page: `title`, optional `target` and `end_date`, and `status` (`Active` or `Done`, default `Active`). |
 | `account_registry` | One row per account: email, created date, `active` or `deactivated`, and who deactivated it. The row stays after the account is deleted. Not readable from the browser, only through the admin API. |
 | `admins` | The accounts that are admins. A user can only read their own row, and nobody can change it from the app. Add an admin by hand in the SQL Editor. |
+| `health_records` | A user's medications, allergies and vaccinations for the My health page: `type` (`medication`, `allergy` or `vaccination`), `name`, optional `note` |
 
 ## Privacy rules (RLS)
 
@@ -54,6 +56,7 @@ The scripts contain no passwords, keys or test users.
 - The same symptom can be added to a check-in only once.
 - Sign up should send `first_name` and `last_name` in `options.data`. If it does
   not, the profile names start empty and are edited with `PATCH /api/profile`.
+- Deleting an account also deletes its health records (`on delete cascade` on `health_records.user_id`).
 
 ## Changes made after the first version
 
@@ -67,6 +70,7 @@ is clear when you read the project:
 - Energy limit 1 to 3 on `daily_checkins.energy_level`.
 - `on delete cascade` on `symptom_logs.checkin_id`.
 - `goals` table (own rows only, `user_id` with `on delete cascade`, status check).
+- `health_records` table (own rows only, `user_id` with `on delete cascade`, type check) in `07_health_records.sql`.
 
 ## Note
 

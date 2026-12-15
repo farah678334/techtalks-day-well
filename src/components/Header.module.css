@@ -53,6 +53,84 @@
   color: var(--primary-accent);
 }
 
+.healthNavigation {
+  position: relative;
+}
+
+.healthNavTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.activeNavLink,
+.mobileHealthActive {
+  color: var(--primary-emphasis);
+}
+
+.healthChevron,
+.healthChevronOpen {
+  flex: none;
+  transition: transform 160ms ease;
+}
+
+.healthChevronOpen {
+  transform: rotate(180deg);
+}
+
+.healthDropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  z-index: 30;
+  display: grid;
+  gap: 4px;
+  width: 260px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(48, 58, 51, 0.14);
+  transform: translateX(-50%);
+}
+
+.healthDropdownLink {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 9px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 550;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.healthDropdownLink svg {
+  flex: none;
+  color: var(--primary-emphasis);
+}
+
+.healthDropdownLink:hover,
+.healthDropdownLinkActive {
+  background: var(--soft-accent);
+  color: var(--primary-emphasis);
+}
+
+.healthNavTrigger:focus-visible,
+.healthDropdownLink:focus-visible,
+.mobileHealthTrigger:focus-visible,
+.mobileHealthLink:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
 .actions {
   justify-self: end;
   display: flex;
@@ -261,6 +339,51 @@
   display: none;
 }
 
+.mobileHealthNavigation {
+  display: grid;
+}
+
+.mobileHealthTrigger {
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobileHealthMenu {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px 10px;
+  padding: 4px 0 4px 12px;
+  border-left: 1px solid var(--border);
+}
+
+.mobileHealthLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mobileHealthLink svg {
+  flex: none;
+  color: var(--primary-emphasis);
+}
+
+.mobileHealthLink:hover,
+.mobileHealthLinkActive {
+  background: var(--soft-accent);
+  color: var(--primary-emphasis);
+}
+
 @media (max-width: 1100px) {
   .inner {
     width: min(100% - 32px, 1240px);
@@ -377,6 +500,10 @@
     font-weight: 600;
   }
 
+  .mobileLink.mobileHealthActive {
+    color: var(--primary-emphasis);
+  }
+
   .mobileActions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -398,6 +525,11 @@
   .mobileSignup {
     width: 100%;
   }
+
+  .healthNavigation,
+  .healthDropdown {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -407,6 +539,9 @@
   .avatarButton,
   .profileMenuItem,
   .profileConditionsLink,
+  .healthChevron,
+  .healthChevronOpen,
+  .healthDropdownLink,
   .mobileSignup,
   .menuIcon span,
   .menuIconOpen span,

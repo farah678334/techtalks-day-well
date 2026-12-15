@@ -1,6 +1,6 @@
 import "./globals.css";
 import AuthProvider from "../components/auth/AuthProvider";
-import Header from "../components/Header";
+import AppHeader from "../components/AppHeader";
 import RouteProtection from "../components/auth/RouteProtection";
 import ThemeSync from "../components/ThemeSync";
 
@@ -20,7 +20,7 @@ export default function RootLayout({ children }) {
       <body>
         <AuthProvider>
           <ThemeSync />
-          <Header />
+          <AppHeader />
           <RouteProtection>{children}</RouteProtection>
         </AuthProvider>
       </body>

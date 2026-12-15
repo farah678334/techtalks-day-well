@@ -111,7 +111,30 @@ function SignInFields({ initialEmail }) {
         return;
       }
 
+      
+            if (!data.session) {
+        setStatus("No active session was returned. Please try signing in again.");
+        setStatusType("error");
+        return;
+      }
+
+      // The admin goes straight to the admin page.
+      try {
+        const adminResponse = await fetch("/api/admin/me");
+        if (adminResponse.ok) {
+          const adminBody = await adminResponse.json();
+          if (adminBody?.data?.is_admin === true) {
+            router.replace("/admin");
+            router.refresh();
+            return;
+          }
+        }
+      } catch {
+        // If this check fails we continue as a normal user.
+      }
+
       let selectedConditions;
+
       try {
         selectedConditions = await getUserConditions();
       } catch (error) {

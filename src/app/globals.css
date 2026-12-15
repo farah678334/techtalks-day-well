@@ -8,6 +8,7 @@
   --muted-foreground: #68736B;
   --border: #E8E5DE;
   --focus: #079270;
+  --danger: #B3382C;
 }
 
 html {
@@ -60,4 +61,5 @@ a {
   --muted-foreground: #A3AEA6;
   --border: #2B352E;
   --focus: #3CC9A0;
+  --danger: #F08A7E;
 }

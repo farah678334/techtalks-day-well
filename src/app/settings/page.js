@@ -9,6 +9,7 @@ import {
   updateProfile,
 } from "@/services/profile";
 import styles from "./page.module.css";
+import DeleteAccountSection from "./DeleteAccountSection";
 import profileStyles from "@/components/ProfilePlaceholder.module.css";
 
 const GENDER_OPTIONS = [
@@ -305,6 +306,7 @@ export default function SettingsPage() {
             </button>
           </form>
         ) : null}
+        <DeleteAccountSection />
       </section>
     </main>
   );

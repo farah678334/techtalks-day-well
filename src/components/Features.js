@@ -162,7 +162,7 @@ export default function Features() {
                   <span className={styles.previewOverline}>YOUR WEEK</span>
                   <strong>A week in view</strong>
                 </div>
-                <span className={styles.weeklyDate}>May 12–18</span>
+                <span className={styles.weeklyDate}>This week</span>
               </div>
               <div className={styles.weekBars}>
                 {weeklyDays.map((item, index) => (

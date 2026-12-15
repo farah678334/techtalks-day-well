@@ -98,9 +98,9 @@ export default function Footer() {
             <p className={styles.contactLabel}>Email</p>
             <a
               className={styles.contactLink}
-              href="mailto:hello@daywellhealth.com"
+              href="mailto:hello@dayweelhealth.com"
             >
-              hello@daywellhealth.com
+              hello@dayweelhealth.com
             </a>
           </section>
 
@@ -122,7 +122,9 @@ export default function Footer() {
             </ul>
           </section>
         </div>
-
+<p className={styles.medicalNotice}>
+  Day Well is a lifestyle organization tool, not medical advice.
+</p>
         <div className={styles.bottomRow}>
           <div className={styles.brandBlock}>
             <Link className={styles.brand} href="/" aria-label="Daywell home">

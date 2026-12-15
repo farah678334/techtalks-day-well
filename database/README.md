@@ -9,6 +9,7 @@ Supabase project. Run them in the Supabase **SQL Editor**, in this order:
 | 2 | `02_rls_policies.sql` | Turns on Row Level Security and sets who can do what |
 | 3 | `03_profile_trigger.sql` | Creates a profile automatically when a user signs up |
 | 4 | `04_seed_conditions_symptoms.sql` | Adds the 19 conditions and 15 symptoms |
+| 8 | `08_account_delete.sql` | Account deletion: cascade deletes, the `account_registry` table, and `delete_my_account()`. Run it on an existing database. |
 
 To run one: open the SQL Editor, click **New query**, paste the file, click **Run**.
 Scripts 1 to 3 are for a **new empty** project. Running them again on an existing
@@ -32,6 +33,7 @@ The scripts contain no passwords, keys or test users.
 | `daily_checkins` | One check-in per user per day. `energy_level` is 1 (Low), 2 (Okay) or 3 (Good). No mood. |
 | `symptom_logs` | A symptom added to a check-in. Owned through the check-in (no `user_id`). |
 | `goals` | A user's own goals for the Add a Goal page: `title`, optional `target` and `end_date`, and `status` (`Active` or `Done`, default `Active`). |
+| `account_registry` | One row per account: email, created date, `active` or `deactivated`, and who deactivated it. The row stays after the account is deleted. Not readable from the browser, only through the admin API. |
 
 ## Privacy rules (RLS)
 
@@ -45,7 +47,7 @@ The scripts contain no passwords, keys or test users.
 
 - Deleting an instruction also deletes its task completions and tracker logs.
 - Deleting a check-in also deletes its symptom logs.
-- Deleting an account also deletes its goals (`on delete cascade` on `goals.user_id`).
+- Deleting an account deletes all of its data (every user table cascades). Its row in `account_registry` stays, marked `deactivated` by `user`, `admin` or `system`.
 - The same symptom can be added to a check-in only once.
 - Sign up should send `first_name` and `last_name` in `options.data`. If it does
   not, the profile names start empty and are edited with `PATCH /api/profile`.
@@ -65,6 +67,6 @@ is clear when you read the project:
 
 ## Note
 
-The constraint on `daily_checkins.user_id` is named `daily_checkins_uder_id_fkey`
-(a typo from the first version). It works correctly, and the name is kept so the
-scripts match the live database.
+The constraint on `daily_checkins.user_id` was first named `daily_checkins_uder_id_fkey`
+(a typo from the first version). `08_account_delete.sql` renames it to
+`daily_checkins_user_id_fkey`.

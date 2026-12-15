@@ -200,6 +200,9 @@ export default function HealthConditionsPage() {
               Select the conditions that are part of your health journey. 
             </p>
           </header>
+          <p className={styles.medicalNotice}>
+  Day Well is a lifestyle organization tool, not medical advice.
+</p>
 
           {(loadError || actionError) && (
             <div className={styles.errorNotice} role="alert">

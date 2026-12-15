@@ -248,3 +248,10 @@
     transition: none;
   }
 }
+.medicalNotice {
+  margin: 0 0 20px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}

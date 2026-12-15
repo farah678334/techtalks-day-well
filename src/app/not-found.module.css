@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   padding: 40px 20px;
-  background: #f5f8f3;
+  background: var(--background);
 }
 
 .card {
@@ -12,15 +12,15 @@
   max-width: 560px;
   padding: 55px 30px;
   text-align: center;
-  background: #ffffff;
-  border: 1px solid #e2ebdf;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 24px;
-  box-shadow: 0 8px 30px rgba(45, 80, 50, 0.07);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
 }
 
 .number {
   margin: 0 0 12px;
-  color: #54865b;
+  color: var(--primary-emphasis);
   font-size: 76px;
   font-weight: 800;
   letter-spacing: 3px;
@@ -28,13 +28,13 @@
 
 .title {
   margin: 0 0 14px;
-  color: #294b32;
+  color: var(--foreground);
   font-size: 28px;
 }
 
 .message {
   margin: 0 0 28px;
-  color: #667568;
+  color: var(--muted-foreground);
   font-size: 16px;
   line-height: 1.7;
 }
@@ -42,21 +42,26 @@
 .homeLink {
   display: inline-block;
   padding: 13px 24px;
-  color: #ffffff;
-  background: #54865b;
+  color: var(--surface);
+  background: var(--primary-emphasis);
   border-radius: 10px;
   text-decoration: none;
   font-weight: 600;
-  transition: background 0.2s ease;
+  transition: opacity 0.2s ease;
 }
 
 .homeLink:hover {
-  background: #3f6d47;
+  opacity: 0.88;
+}
+
+.homeLink:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .footerText {
   margin: 28px 0 0;
-  color: #91a393;
+  color: var(--muted-foreground);
   font-size: 12px;
   letter-spacing: 1.5px;
 }

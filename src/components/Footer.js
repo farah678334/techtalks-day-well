@@ -98,9 +98,9 @@ export default function Footer() {
             <p className={styles.contactLabel}>Email</p>
             <a
               className={styles.contactLink}
-              href="mailto:hello@dayweelhealth.com"
+              href="mailto:hello@daywellhealth.com"
             >
-              hello@dayweelhealth.com
+              hello@daywellhealth.com
             </a>
           </section>
 

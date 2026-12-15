@@ -12,31 +12,16 @@ const PUBLIC_ROUTES = new Set([
   "/reset-password",
 ]);
 
-const PRIVATE_ROUTES = [
-  "/calendar",
-  "/community-notes",
-  "/daily-checkin",
-  "/dashboard",
-  "/goals",
-  "/health-conditions",
-  "/reminders",
-  "/settings",
-  "/admin",
-];
-
 export default function RouteProtection({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isLoading, isAdmin } = useAuth();
   const routePath = pathname.replace(/\/+$/, "") || "/";
   const isPublicRoute = PUBLIC_ROUTES.has(routePath);
-  const isProtectedRoute = PRIVATE_ROUTES.some(
-    (route) => routePath === route || routePath.startsWith(`${route}/`)
-  );
   const isAdminArea = routePath === "/admin" || routePath.startsWith("/admin/");
 
   useEffect(() => {
-    if (isPublicRoute || !isProtectedRoute || isLoading) return;
+    if (isPublicRoute || isLoading) return;
 
     if (!user) {
       router.replace("/signin");
@@ -52,9 +37,6 @@ export default function RouteProtection({ children }) {
   if (isPublicRoute) {
     return children;
   }
-  if (!isProtectedRoute) {
-  return children;
-}
 
   if (isLoading || !user || isAdmin === null) {
     return (

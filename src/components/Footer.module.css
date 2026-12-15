@@ -250,7 +250,7 @@
 }
 .medicalNotice {
   margin: 0 0 20px;
-  color: #718071;
+  color: var(--muted-foreground);
   font-size: 13px;
   line-height: 1.6;
   text-align: center;

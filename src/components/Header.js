@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Pill, ShieldAlert, Syringe } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import styles from "./Header.module.css";
 
@@ -17,7 +18,17 @@ const navigation = [
 const authenticatedNavigation = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Daily Check-in", href: "/daily-checkin" },
-    { label: "Calendar", href: "/calendar" },
+  { label: "Calendar", href: "/calendar" },
+];
+
+const healthNavigation = [
+  {
+    label: "Medications & Supplements",
+    href: "/my-health/medications",
+    icon: Pill,
+  },
+  { label: "Allergies", href: "/my-health/allergies", icon: ShieldAlert },
+  { label: "Vaccinations", href: "/my-health/vaccinations", icon: Syringe },
 ];
 
 const profileItems = [
@@ -113,15 +124,20 @@ function MenuIcon({ name }) {
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [healthMenuOpen, setHealthMenuOpen] = useState(false);
   const [account, setAccount] = useState(null);
   const [logoutError, setLogoutError] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const profileAreaRef = useRef(null);
   const supabaseRef = useRef(null);
+  const pathname = usePathname();
   const router = useRouter();
   const visibleNavigation = account
     ? authenticatedNavigation
     : navigation;
+  const healthNavigationActive = healthNavigation.some(
+    (item) => pathname === item.href
+  );
 
   useEffect(() => {
     let active = true;
@@ -219,19 +235,39 @@ export default function Header() {
       if (event.key === "Escape") {
         setMenuOpen(false);
         setProfileMenuOpen(false);
+        setHealthMenuOpen(false);
       }
     }
 
-    if (menuOpen || profileMenuOpen) {
+    if (menuOpen || profileMenuOpen || healthMenuOpen) {
       document.addEventListener("keydown", handleEscape);
     }
 
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [menuOpen, profileMenuOpen]);
+  }, [menuOpen, profileMenuOpen, healthMenuOpen]);
+
+  useEffect(() => {
+    if (!healthMenuOpen) return undefined;
+
+    function handlePointerDown(event) {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-health-navigation]")
+      ) {
+        return;
+      }
+
+      setHealthMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [healthMenuOpen]);
 
   function closeMenu() {
     setMenuOpen(false);
     setProfileMenuOpen(false);
+    setHealthMenuOpen(false);
   }
 
   async function handleLogout() {
@@ -311,6 +347,55 @@ export default function Header() {
               {item.label}
             </Link>
           ))}
+          {account && (
+            <div className={styles.healthNavigation} data-health-navigation>
+              <button
+                aria-controls="desktop-health-menu"
+                aria-expanded={healthMenuOpen}
+                aria-current={healthNavigationActive ? "page" : undefined}
+                className={`${styles.navLink} ${styles.healthNavTrigger} ${
+                  healthNavigationActive ? styles.activeNavLink : ""
+                }`}
+                type="button"
+                onClick={() => setHealthMenuOpen((open) => !open)}
+              >
+                My Health
+                <ChevronDown
+                  aria-hidden="true"
+                  className={
+                    healthMenuOpen ? styles.healthChevronOpen : styles.healthChevron
+                  }
+                  size={16}
+                />
+              </button>
+              {healthMenuOpen && (
+                <div
+                  className={styles.healthDropdown}
+                  id="desktop-health-menu"
+                >
+                  {healthNavigation.map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname === item.href;
+
+                    return (
+                      <Link
+                        aria-current={active ? "page" : undefined}
+                        className={`${styles.healthDropdownLink} ${
+                          active ? styles.healthDropdownLinkActive : ""
+                        }`}
+                        href={item.href}
+                        key={item.href}
+                        onClick={closeMenu}
+                      >
+                        <Icon aria-hidden="true" size={18} />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         <div
@@ -440,6 +525,58 @@ export default function Header() {
               {item.label}
             </Link>
           ))}
+          {account && (
+            <div
+              className={styles.mobileHealthNavigation}
+              data-health-navigation
+            >
+              <button
+                aria-controls="mobile-health-menu"
+                aria-expanded={healthMenuOpen}
+                aria-current={healthNavigationActive ? "page" : undefined}
+                className={`${styles.mobileLink} ${styles.mobileHealthTrigger} ${
+                  healthNavigationActive ? styles.mobileHealthActive : ""
+                }`}
+                type="button"
+                onClick={() => setHealthMenuOpen((open) => !open)}
+              >
+                <span>My Health</span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={
+                    healthMenuOpen ? styles.healthChevronOpen : styles.healthChevron
+                  }
+                  size={18}
+                />
+              </button>
+              {healthMenuOpen && (
+                <div
+                  className={styles.mobileHealthMenu}
+                  id="mobile-health-menu"
+                >
+                  {healthNavigation.map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname === item.href;
+
+                    return (
+                      <Link
+                        aria-current={active ? "page" : undefined}
+                        className={`${styles.mobileHealthLink} ${
+                          active ? styles.mobileHealthLinkActive : ""
+                        }`}
+                        href={item.href}
+                        key={item.href}
+                        onClick={closeMenu}
+                      >
+                        <Icon aria-hidden="true" size={18} />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           {!account && (
             <div className={styles.mobileActions}>
               <Link

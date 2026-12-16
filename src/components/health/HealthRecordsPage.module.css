@@ -1,0 +1,723 @@
+.main {
+  min-height: calc(100vh - 80px);
+  padding: clamp(36px, 6vh, 68px) 20px 72px;
+  background: var(--background);
+}
+
+.content {
+  display: grid;
+  gap: 24px;
+  width: min(1040px, 100%);
+  margin: 0 auto;
+}
+
+.pageIntro {
+  display: grid;
+  gap: 13px;
+  max-width: 760px;
+}
+
+.headingRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.headingIcon,
+.recordIcon,
+.emptyIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--primary-accent) 20%, var(--border));
+  border-radius: 14px;
+  background: var(--soft-accent);
+  color: var(--primary-emphasis);
+}
+
+.headingIcon {
+  width: 54px;
+  height: 54px;
+}
+
+.eyebrow,
+.modalEyebrow {
+  margin-bottom: 5px;
+  color: var(--primary-emphasis);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.heading {
+  color: var(--foreground);
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.introText {
+  max-width: 660px;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.medicalNotice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--soft-accent);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.medicalNotice svg {
+  flex: none;
+  color: var(--primary-emphasis);
+}
+
+.errorNotice,
+.successNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 13px 16px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 7%, var(--surface));
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.successNotice {
+  justify-content: flex-start;
+  border-color: color-mix(in srgb, var(--primary-accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--primary-accent) 8%, var(--surface));
+  color: var(--primary-emphasis);
+}
+
+.retryButton {
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--danger);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.retryButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.recordsSection {
+  display: grid;
+  gap: 20px;
+  padding: clamp(20px, 4vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.recordsHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sectionHeading {
+  color: var(--foreground);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.recordCount {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.addButton,
+.emptyAddButton,
+.saveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 9px;
+  background: var(--primary-emphasis);
+  color: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.addButton:hover:not(:disabled),
+.emptyAddButton:hover,
+.saveButton:hover:not(:disabled) {
+    opacity: 0.88;
+}
+
+.addButton:disabled,
+.saveButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.recordGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 13px;
+  list-style: none;
+}
+
+.recordCard {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.recordCard:hover {
+  border-color: color-mix(in srgb, var(--primary-accent) 36%, var(--border));
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.recordCardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recordIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+
+.recordActions {
+  display: flex;
+  gap: 4px;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--soft-accent);
+  color: var(--primary-emphasis);
+}
+
+.deleteIconButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.recordName {
+  margin-top: 15px;
+  color: var(--foreground);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.recordNote,
+.noNote {
+  min-height: 24px;
+  margin-top: 7px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.noNote {
+  font-size: 13px;
+  font-style: italic;
+}
+
+.recordDate {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.recordDate svg {
+  flex: none;
+  color: var(--primary-emphasis);
+}
+
+.deleteConfirmation {
+  display: grid;
+  gap: 12px;
+  margin-top: 15px;
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 5%, var(--surface));
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.deleteConfirmationActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.keepButton,
+.confirmDeleteButton,
+.secondaryButton,
+.discardButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.confirmDeleteButton,
+.discardButton {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--surface);
+}
+
+.keepButton:hover:not(:disabled),
+.secondaryButton:hover:not(:disabled) {
+  border-color: var(--primary-emphasis);
+  background: var(--soft-accent);
+}
+
+.confirmDeleteButton:hover:not(:disabled),
+.discardButton:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.keepButton:disabled,
+.confirmDeleteButton:disabled,
+.secondaryButton:disabled,
+.discardButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.loadingState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 180px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary-emphasis);
+  border-radius: 50%;
+  animation: spin 750ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.emptyState {
+  display: grid;
+  justify-items: center;
+  padding: 28px 16px 34px;
+  text-align: center;
+}
+
+.emptyIcon {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+}
+
+.emptyTitle {
+  margin-top: 17px;
+  color: var(--foreground);
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.emptyDescription {
+  max-width: 420px;
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.emptyAddButton {
+  margin-top: 20px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--foreground) 48%, transparent);
+}
+
+.modal {
+  display: grid;
+  gap: 22px;
+  width: min(500px, 100%);
+  max-height: calc(100vh - 40px);
+  padding: clamp(21px, 4vw, 30px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--foreground) 25%, transparent);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.modalEyebrow {
+  margin-bottom: 7px;
+  letter-spacing: 0.07em;
+}
+
+.modalTitle {
+  color: var(--foreground);
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+.modalDescription {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.closeButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 37px;
+  height: 37px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.closeButton:hover:not(:disabled) {
+  background: var(--soft-accent);
+  color: var(--foreground);
+}
+
+.closeButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.recordForm {
+  display: grid;
+  gap: 17px;
+}
+
+.formField {
+  display: grid;
+  gap: 8px;
+}
+
+.fieldLabel {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.fieldLabel > span[aria-hidden="true"] {
+  color: var(--danger);
+}
+
+.optionalLabel {
+  margin-left: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.textInput,
+.textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.textarea {
+  min-height: 106px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.textInput::placeholder,
+.textarea::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.8;
+}
+
+.textInput:focus,
+.textarea:focus {
+  border-color: var(--primary-emphasis);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-emphasis) 17%, transparent);
+}
+
+.characterCount {
+  justify-self: end;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.formError {
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 2px;
+}
+
+.secondaryButton,
+.discardButton,
+.saveButton {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.discardPrompt {
+  display: grid;
+  justify-items: start;
+  gap: 13px;
+}
+
+.discardIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+}
+
+.discardPrompt .modalActions {
+  justify-self: stretch;
+  width: 100%;
+  margin-top: 7px;
+}
+
+.discardPrompt .modalActions > button {
+  flex: 1;
+}
+
+.addButton:focus-visible,
+.emptyAddButton:focus-visible,
+.iconButton:focus-visible,
+.keepButton:focus-visible,
+.confirmDeleteButton:focus-visible,
+.secondaryButton:focus-visible,
+.discardButton:focus-visible,
+.saveButton:focus-visible,
+.retryButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .main {
+    min-height: calc(100vh - 72px);
+    padding: 34px 16px 48px;
+  }
+}
+
+@media (max-width: 560px) {
+  .content {
+    gap: 18px;
+  }
+
+  .headingRow {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .headingIcon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+  }
+
+  .headingIcon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .heading {
+    font-size: clamp(26px, 8vw, 34px);
+  }
+
+  .introText {
+    font-size: 15px;
+  }
+
+  .recordsSection {
+    padding: 18px 14px;
+  }
+
+  .recordsHeading {
+    align-items: flex-start;
+  }
+
+  .addButton {
+    min-height: 40px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+
+  .addButton svg {
+    width: 16px;
+  }
+
+  .recordGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .errorNotice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .overlay {
+    align-items: end;
+    padding: 0;
+  }
+
+  .modal {
+    width: 100%;
+    max-height: min(90vh, 760px);
+    padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+  }
+
+  .modalActions {
+    flex-direction: column-reverse;
+  }
+
+  .modalActions > button {
+    width: 100%;
+  }
+
+  .discardPrompt .modalActions {
+    flex-direction: column-reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .addButton,
+  .emptyAddButton,
+  .saveButton,
+  .recordCard,
+  .iconButton,
+  .textInput,
+  .textarea {
+    transition: none;
+  }
+
+  .spinner {
+    animation-duration: 1500ms;
+  }
+}

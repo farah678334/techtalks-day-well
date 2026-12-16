@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import GoogleMark from "../../components/auth/GoogleMark";
 import { createClient } from "../../lib/supabase/client";
 import { getUserConditions } from "../../services/conditions";
 import styles from "../signup/Signup.module.css";
@@ -46,10 +45,7 @@ function SignInFields({ initialEmail }) {
     setStatusType("status");
   }
 
-  function handleGoogleSignIn() {
-    setStatus("Google sign-in isn’t connected in this frontend-only demo.");
-    setStatusType("status");
-  }
+  
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -174,14 +170,7 @@ function SignInFields({ initialEmail }) {
         </p>
       </header>
 
-      <button
-        className={styles.googleButton}
-        type="button"
-        onClick={handleGoogleSignIn}
-      >
-        <GoogleMark />
-        <span>Continue with Google</span>
-      </button>
+      
 
       {status && (
         <p
@@ -192,11 +181,7 @@ function SignInFields({ initialEmail }) {
         </p>
       )}
 
-      <div className={styles.divider} aria-hidden="true">
-        <span />
-        <span className={styles.dividerLabel}>or</span>
-        <span />
-      </div>
+      
 
       <form
         className={styles.form}

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import GoogleMark from "../../components/auth/GoogleMark";
 import { createClient } from "../../lib/supabase/client";
 import styles from "./Signup.module.css";
 
@@ -37,7 +36,7 @@ function EmailStep({
   onLastNameChange,
   onEmailChange,
   onEmailSubmit,
-  onGoogleSignUp,
+  
 }) {
   return (
     <>
@@ -46,14 +45,7 @@ function EmailStep({
         description="Start building a routine that works with your life."
       />
 
-      <button
-        className={styles.googleButton}
-        type="button"
-        onClick={onGoogleSignUp}
-      >
-        <GoogleMark />
-        <span>Continue with Google</span>
-      </button>
+      
 
       {feedback && (
         <p className={styles.demoMessage} role="status">
@@ -61,11 +53,7 @@ function EmailStep({
         </p>
       )}
 
-      <div className={styles.divider} aria-hidden="true">
-        <span />
-        <span className={styles.dividerLabel}>or</span>
-        <span />
-      </div>
+      
 
       <form
         className={styles.form}
@@ -379,9 +367,7 @@ export default function SignupForm() {
     }
   }, [step]);
 
-  function handleGoogleSignUp() {
-    setFeedback("Google sign-up isn’t connected in this frontend-only demo.");
-  }
+  
 
   function handleFirstNameChange(event) {
     setFirstName(event.target.value);
@@ -570,7 +556,7 @@ export default function SignupForm() {
             onLastNameChange={handleLastNameChange}
             onEmailChange={handleEmailChange}
             onEmailSubmit={handleEmailSubmit}
-            onGoogleSignUp={handleGoogleSignUp}
+            
           />
         )}
 

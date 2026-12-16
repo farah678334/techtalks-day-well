@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
       if (updateError) {
         setError(
           updateError.message ||
-            "We couldn’t update your password. Please try again."
+          "We couldn’t update your password. Please try again."
         );
         return;
       }
@@ -117,7 +117,12 @@ export default function ResetPasswordPage() {
           </p>
         </header>
 
-        <form className={styles.form} noValidate onSubmit={handleSubmit}>
+        <form
+          className={styles.form}
+          method="post"
+          noValidate
+          onSubmit={handleSubmit}
+        >
           <div className={styles.field}>
             <label className={styles.label} htmlFor="new-password">
               New password

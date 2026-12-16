@@ -111,8 +111,8 @@ function SignInFields({ initialEmail }) {
         return;
       }
 
-      
-            if (!data.session) {
+
+      if (!data.session) {
         setStatus("No active session was returned. Please try signing in again.");
         setStatusType("error");
         return;
@@ -200,6 +200,7 @@ function SignInFields({ initialEmail }) {
 
       <form
         className={styles.form}
+        method="post"
         noValidate
         onSubmit={handleSubmit}
         aria-busy={isSubmitting}

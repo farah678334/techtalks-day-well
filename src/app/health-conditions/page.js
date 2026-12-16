@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { HeartPulse } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
@@ -14,6 +15,7 @@ import {
   removeUserCondition,
 } from "@/services/conditions";
 import styles from "./page.module.css";
+const INITIAL_VISIBLE = 6;
 
 function getErrorMessage(error) {
   return error instanceof Error
@@ -40,6 +42,7 @@ export default function HealthConditionsPage() {
   const [pendingCustomIds, setPendingCustomIds] = useState(() => new Set());
   const [isAddingCustom, setIsAddingCustom] = useState(false);
   const [reloadCount, setReloadCount] = useState(0);
+  const [showAllConditions, setShowAllConditions] = useState(false);
   const pendingConditionIdsRef = useRef(new Set());
   const pendingCustomIdsRef = useRef(new Set());
   const addingCustomRef = useRef(false);
@@ -113,8 +116,7 @@ export default function HealthConditionsPage() {
       });
     } catch (error) {
       setActionError(
-        `“${condition.name}” was not ${
-          checked ? "added" : "removed"
+        `“${condition.name}” was not ${checked ? "added" : "removed"
         }. ${getErrorMessage(error)}`
       );
     } finally {
@@ -183,6 +185,13 @@ export default function HealthConditionsPage() {
       });
     }
   }
+  const visibleConditions = showAllConditions
+    ? conditions
+    : conditions.filter(
+      (condition, index) =>
+        index < INITIAL_VISIBLE || selectedConditionIds.has(condition.id)
+    );
+
   function retryLoad() {
     setIsLoading(true);
     setLoadError("");
@@ -194,15 +203,23 @@ export default function HealthConditionsPage() {
       <main className={styles.main} id="main-content">
         <div className={styles.content}>
           <header className={styles.pageIntro}>
-            
-            <h1 className={styles.heading}>Health Conditions</h1>
+            <div className={styles.headingRow}>
+              <span className={styles.headingIcon}>
+                <HeartPulse aria-hidden="true" size={26} />
+              </span>
+              <div>
+                <p className={styles.eyebrow}>My Health</p>
+                <h1 className={styles.heading}>Health Conditions</h1>
+              </div>
+            </div>
             <p className={styles.introText}>
-              Select the conditions that are part of your health journey. 
+              Select the conditions that are part of your health journey.
             </p>
           </header>
           <p className={styles.medicalNotice}>
-  Day Well is a lifestyle organization tool, not medical advice.
-</p>
+            <HeartPulse aria-hidden="true" size={18} />
+            Day Well is a lifestyle organization tool, not medical advice.
+          </p>
 
           {(loadError || actionError) && (
             <div className={styles.errorNotice} role="alert">
@@ -231,12 +248,12 @@ export default function HealthConditionsPage() {
                   <h2 className={styles.sectionHeading} id="ready-made-title">
                     Ready-made conditions
                   </h2>
-                 
+
                 </div>
 
                 {conditions.length > 0 ? (
                   <ul className={styles.conditionList}>
-                    {conditions.map((condition) => {
+                    {visibleConditions.map((condition) => {
                       const selected = selectedConditionIds.has(condition.id);
                       const pending = pendingConditionIds.has(condition.id);
                       const checkboxId = `condition-${condition.id}`;
@@ -285,6 +302,18 @@ export default function HealthConditionsPage() {
                     No ready-made conditions are available right now.
                   </p>
                 )}
+
+                {conditions.length > INITIAL_VISIBLE && (
+                  <button
+                    className={styles.showAllButton}
+                    type="button"
+                    onClick={() => setShowAllConditions((current) => !current)}
+                  >
+                    {showAllConditions
+                      ? "Show fewer"
+                      : `Show all ${conditions.length} conditions`}
+                  </button>
+                )}
               </section>
 
               <section
@@ -298,7 +327,7 @@ export default function HealthConditionsPage() {
                   >
                     Your custom conditions
                   </h2>
-                 
+
                 </div>
 
                 <form
@@ -356,7 +385,7 @@ export default function HealthConditionsPage() {
                   </ul>
                 ) : (
                   <p className={styles.emptyState}>
-                    
+
                   </p>
                 )}
               </section>

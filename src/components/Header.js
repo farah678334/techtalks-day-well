@@ -48,7 +48,6 @@ const profileItems = [
   { label: "Daily Check-in", href: "/daily-checkin", icon: "checkin" },
   { label: "Reminders", href: "/reminders", icon: "reminders" },
   { label: "Add a Goal", href: "/goals/new", icon: "goal" },
-  { label: "Community Notes", href: "/community-notes", icon: "community" },
   { label: "FAQs & Tips", href: "/#faq", icon: "faq" },
   { label: "Settings", href: "/settings", icon: "settings" },
 ];
@@ -90,12 +89,7 @@ function MenuIcon({ name }) {
         <circle cx="12" cy="12" r="1" />
       </>
     ),
-    community: (
-      <>
-        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-5.5A7.5 7.5 0 1 1 20 11.5Z" />
-        <path d="M8 11h.01M12 11h.01M16 11h.01" />
-      </>
-    ),
+
     faq: (
       <>
         <circle cx="12" cy="12" r="9" />

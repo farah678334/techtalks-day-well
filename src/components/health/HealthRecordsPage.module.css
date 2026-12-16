@@ -177,8 +177,7 @@
 .addButton:hover:not(:disabled),
 .emptyAddButton:hover,
 .saveButton:hover:not(:disabled) {
-  border-color: #067a5f;
-  background: #067a5f;
+    opacity: 0.88;
 }
 
 .addButton:disabled,

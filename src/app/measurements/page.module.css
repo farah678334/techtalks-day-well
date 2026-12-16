@@ -1,0 +1,550 @@
+
+.measurements {
+  min-height: 100vh;
+  padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 52px) 28px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.content {
+  display: grid;
+  width: min(1100px, 100%);
+  gap: 22px;
+  margin: 0 auto;
+}
+
+.pageHeader {
+  padding: 8px 2px;
+}
+
+
+.headingGroup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.iconBox {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--soft-accent);
+}
+
+.titleIcon {
+  color: var(--primary-accent);
+}
+
+.headingText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.headingText .eyebrow {
+  margin: 0;
+}
+
+.headingText h1 {
+  margin: 0;
+}
+
+.titleIcon {
+  flex-shrink: 0;
+  color: var(--primary-accent);
+}
+
+.eyebrow {
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.pageHeader h1 {
+  color: var(--foreground);
+  font-size: clamp(28px, 3.5vw, 40px);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+}
+
+.supportingText {
+  margin-top: 9px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.disclaimer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--soft-accent);
+  color: var(--primary-accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.typeTabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.typeTab {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease,
+    color 150ms ease, transform 150ms ease;
+}
+
+.typeTab:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-accent);
+  color: var(--primary-emphasis);
+}
+
+.typeTab:focus-visible,
+.primaryButton:focus-visible,
+.cancelButton:focus-visible,
+.editButton:focus-visible,
+.deleteButton:focus-visible,
+.actionError button:focus-visible,
+.textButton:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.activeTab {
+  border-color: var(--primary-accent);
+  background: color-mix(in srgb, var(--soft-accent) 48%, var(--surface));
+  color: var(--primary-emphasis);
+  box-shadow: inset 0 0 0 1px var(--primary-accent);
+}
+
+.chartCard,
+.formCard,
+.historyCard {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.cardHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardHeading h2 {
+  color: var(--foreground);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.unitLabel,
+.countLabel {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--soft-accent) 65%, var(--surface));
+  color: var(--primary-emphasis);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chartWrapper {
+  width: 100%;
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chartAxis {
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.chartLine {
+  fill: none;
+  stroke: var(--primary-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chartPoint {
+  fill: var(--surface);
+  stroke: var(--primary-accent);
+  stroke-width: 3;
+}
+
+.chartLabel {
+  fill: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.chartEmpty,
+.historyEmpty {
+  padding: 35px 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.stateMessage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 150px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.stateMessage > svg {
+  flex: none;
+  color: var(--primary-emphasis);
+}
+
+.textButton {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-emphasis);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.measurementForm {
+  display: grid;
+  max-width: 650px;
+  gap: 17px;
+  margin-top: 23px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+}
+
+.field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.8;
+}
+
+.field input:focus,
+.field textarea:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 20%, transparent);
+}
+
+.field small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primaryButton,
+.cancelButton {
+  display: inline-flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.primaryButton {
+  background: var(--primary-emphasis);
+  color: var(--surface);
+}
+
+.primaryButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--primary-accent);
+}
+
+.primaryButton:disabled,
+.cancelButton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.cancelButton {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.cancelButton:hover:not(:disabled) {
+  background: var(--soft-accent);
+}
+
+.historyList {
+  display: grid;
+  gap: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 17px 0;
+  border-top: 1px solid var(--border);
+}
+
+.historyInfo {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.historyInfo strong {
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyInfo > span,
+.historyInfo p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.historyActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.editButton,
+.deleteButton {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.editButton:hover {
+  border-color: var(--primary-accent);
+  color: var(--primary-emphasis);
+}
+
+.deleteButton {
+  width: 36px;
+  padding: 0;
+  color: var(--danger);
+}
+
+.deleteButton:hover {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+
+.actionError {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--danger);
+}
+
+.actionError > svg {
+  flex: none;
+}
+
+.actionError p {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.actionError button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.actionError button:hover {
+  background: var(--soft-accent);
+}
+
+.spinner {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 680px) {
+  .measurements {
+    padding: 20px 14px 24px;
+  }
+
+  .content {
+    gap: 15px;
+  }
+
+  .typeTabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .typeTab {
+    min-height: 55px;
+    padding: 9px;
+    font-size: 12px;
+  }
+
+  .chartCard,
+  .formCard,
+  .historyCard {
+    padding: 19px 15px;
+    border-radius: 16px;
+  }
+
+  .cardHeading h2 {
+    font-size: 18px;
+  }
+
+  .chartLabel {
+    font-size: 9px;
+  }
+
+  .historyItem {
+    align-items: flex-start;
+  }
+
+  .historyActions {
+    gap: 5px;
+  }
+
+  .editButton {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .historyItem {
+    flex-direction: column;
+  }
+
+  .historyActions {
+    align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typeTab,
+  .primaryButton,
+  .cancelButton {
+    transition: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

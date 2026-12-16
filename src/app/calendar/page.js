@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { getSymptomLogs, getSymptoms } from "@/services/dailyCheckins";
-import { getInstructions } from "@/services/instructions";
-import { getTaskCompletions } from "@/services/taskCompletions";
+import { getCalendarDay, getCalendarMonth } from "@/services/calendar";
 import styles from "./page.module.css";
 
 const MOOD_OPTIONS = [
@@ -86,38 +85,43 @@ async function fetchMonth(year, monthIndex) {
   );
 }
 
-async function loadLookups() {
-  const [symptoms, instructions] = await Promise.all([
-    getSymptoms(),
-    getInstructions(),
-  ]);
-  return {
-    symptomNames: new Map(symptoms.map((symptom) => [symptom.id, symptom.name])),
-    steps: new Map(
-      instructions.map((instruction) => [
-        instruction.id,
-        {
-          title: instruction.title,
-          time: formatTime(instruction.time),
-          category: instruction.category,
-          essential: instruction.essential,
-        },
-      ])
-    ),
-  };
+async function loadSymptomNames() {
+  const symptoms = await getSymptoms();
+  return new Map(symptoms.map((symptom) => [symptom.id, symptom.name]));
 }
 
-function StepItem({ step }) {
-  const meta = [step.time, step.category].filter(Boolean).join(" · ");
+
+function StepItem({ step, isFuture, isToday }) {
+  const meta = [formatTime(step.time), step.category]
+    .filter(Boolean)
+    .join(" · ");
+
+  let label = "Not done";
+  let tagClass = styles.statusPending;
+
+  if (step.status === "done") {
+    label = "Done";
+    tagClass = styles.statusDone;
+  } else if (step.status === "skipped") {
+    label = "Skipped";
+  } else if (isFuture) {
+    label = "Planned";
+  } else if (isToday) {
+    label = "To do";
+  }
+
   return (
     <li className={styles.stepItem}>
-      <span className={styles.stepTitle}>
-        {step.title}
-        {step.essential ? (
-          <span className={styles.essentialBadge}>Essential</span>
-        ) : null}
-      </span>
-      {meta ? <span className={styles.stepMeta}>{meta}</span> : null}
+      <div className={styles.stepText}>
+        <span className={styles.stepTitle}>
+          {step.title}
+          {step.is_essential ? (
+            <span className={styles.essentialBadge}>Essential</span>
+          ) : null}
+        </span>
+        {meta ? <span className={styles.stepMeta}>{meta}</span> : null}
+      </div>
+      <span className={`${styles.statusTag} ${tagClass}`}>{label}</span>
     </li>
   );
 }
@@ -129,6 +133,7 @@ export default function CalendarPage() {
   const [today, setToday] = useState("");
   const [view, setView] = useState(null);
   const [checkins, setCheckins] = useState({});
+  const [progress, setProgress] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -171,11 +176,18 @@ export default function CalendarPage() {
       setLoadError("");
 
       try {
-        const map = await fetchMonth(view.year, view.month);
-        if (active) setCheckins(map);
+        const [map, days] = await Promise.all([
+          fetchMonth(view.year, view.month),
+          getCalendarMonth(`${view.year}-${pad(view.month + 1)}`),
+        ]);
+        if (active) {
+          setCheckins(map);
+          setProgress(Object.fromEntries(days.map((item) => [item.date, item])));
+        }
       } catch (error) {
         if (active) {
           setCheckins({});
+          setProgress({});
           setLoadError(
             `Your calendar couldn’t be loaded. ${getErrorMessage(error)}`
           );
@@ -227,29 +239,20 @@ export default function CalendarPage() {
     const checkin = checkins[date] ?? null;
 
     try {
-      const [completions, logs, lookups] = await Promise.all([
-        getTaskCompletions(date),
+      const [dayData, logs, symptomNames] = await Promise.all([
+        getCalendarDay(date),
         checkin ? getSymptomLogs(checkin.id) : Promise.resolve([]),
-        loadLookups(),
+        loadSymptomNames(),
       ]);
       if (requestRef.current !== requestId) return;
       setDetail({
         status: "ready",
+        steps: dayData.steps,
+        tasksTotal: dayData.tasks_total,
+        tasksDone: dayData.tasks_done,
         symptoms: logs.map(
-          (log) => lookups.symptomNames.get(log.symptom_id) ?? "Symptom"
+          (log) => symptomNames.get(log.symptom_id) ?? "Symptom"
         ),
-        done: completions
-          .filter((item) => item.status === "Done")
-          .map(
-            (item) =>
-              lookups.steps.get(item.instruction_id) ?? { title: "A step" }
-          ),
-        skipped: completions
-          .filter((item) => item.status === "Skipped")
-          .map(
-            (item) =>
-              lookups.steps.get(item.instruction_id) ?? { title: "A step" }
-          ),
       });
     } catch {
       if (requestRef.current === requestId) setDetail({ status: "error" });
@@ -297,6 +300,12 @@ export default function CalendarPage() {
   const selectedTags = selectedCheckin?.mood_tags ?? [];
   const selectedNote = selectedCheckin?.notes?.trim() ?? "";
   const isReady = detail.status === "ready";
+  const isFutureDay = selectedDate ? selectedDate > today : false;
+  const isTodayDay = selectedDate === today;
+  const selectedPercent =
+    isReady && detail.tasksTotal > 0
+      ? Math.round((detail.tasksDone / detail.tasksTotal) * 100)
+      : 0;
   const nothingLogged =
     isReady &&
     !selectedMood &&
@@ -304,14 +313,13 @@ export default function CalendarPage() {
     selectedTags.length === 0 &&
     !selectedNote &&
     detail.symptoms.length === 0 &&
-    detail.done.length === 0 &&
-    detail.skipped.length === 0;
+    detail.steps.length === 0;
 
   return (
     <main className={styles.main} id="main-content">
       <div className={styles.content}>
         <header className={styles.pageIntro}>
-          <h1 className={styles.heading}>Look back at your days</h1>
+          <h1 className={styles.heading}>Look back and plan ahead</h1>
         </header>
 
         <section className={styles.card} aria-label="Month calendar">
@@ -350,74 +358,84 @@ export default function CalendarPage() {
           </div>
 
           <div className={styles.calendarBody}>
-          {loadError ? (
-            <div className={styles.errorNotice} role="alert">
-              <span>{loadError}</span>
-              <button
-                className={styles.retryButton}
-                onClick={() => setLoadAttempt((current) => current + 1)}
-                type="button"
-              >
-                Try again
-              </button>
-            </div>
-          ) : null}
-
-          <div className={styles.weekdays} aria-hidden="true">
-            {WEEKDAYS.map((name) => (
-              <span key={name}>{name}</span>
-            ))}
-          </div>
-
-          <div
-            className={styles.grid}
-            aria-busy={isLoading}
-          >
-            {Array.from({ length: firstWeekday }, (_, index) => (
-              <span key={`blank-${index}`} />
-            ))}
-            {Array.from({ length: daysInMonth }, (_, index) => {
-              const day = index + 1;
-              const key = dateKey(year, month, day);
-              const checkin = checkins[key];
-              const mood = MOOD_OPTIONS.find(
-                (option) => option.value === checkin?.mood_level
-              );
-              const isFuture = today ? key > today : true;
-              const className = [
-                styles.day,
-                key === today ? styles.dayToday : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-
-              return (
+            {loadError ? (
+              <div className={styles.errorNotice} role="alert">
+                <span>{loadError}</span>
                 <button
-                  aria-label={`${longDate(key)}, ${
-                    mood ? `mood ${mood.label}` : "no mood logged"
-                  }`}
-                  className={className}
-                  disabled={isFuture}
-                  key={key}
-                  onClick={(event) => openDay(key, event.currentTarget)}
+                  className={styles.retryButton}
+                  onClick={() => setLoadAttempt((current) => current + 1)}
                   type="button"
                 >
-                  <span className={styles.dayNumber}>{day}</span>
-                  {mood ? (
-                    <span aria-hidden="true" className={styles.dayFace}>
-                      {mood.emoji}
-                    </span>
-                  ) : checkin ? (
-                    <span aria-hidden="true" className={styles.dayMark} />
-                  ) : (
-                    <span aria-hidden="true" className={styles.dayEmpty}>
-                      ·
-                    </span>
-                  )}
+                  Try again
                 </button>
-              );
-            })}
-          </div>
+              </div>
+            ) : null}
+
+            <div className={styles.weekdays} aria-hidden="true">
+              {WEEKDAYS.map((name) => (
+                <span key={name}>{name}</span>
+              ))}
+            </div>
+
+            <div
+              className={styles.grid}
+              aria-busy={isLoading}
+            >
+              {Array.from({ length: firstWeekday }, (_, index) => (
+                <span key={`blank-${index}`} />
+              ))}
+              {Array.from({ length: daysInMonth }, (_, index) => {
+                const day = index + 1;
+                const key = dateKey(year, month, day);
+                const checkin = checkins[key];
+                const mood = MOOD_OPTIONS.find(
+                  (option) => option.value === checkin?.mood_level
+                );
+
+                const total = progress[key]?.tasks_total ?? 0;
+                const done = progress[key]?.tasks_done ?? 0;
+                const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+                const className = [
+                  styles.day,
+                  key === today ? styles.dayToday : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return (
+                  <button
+                    aria-label={`${longDate(key)}, ${mood ? `mood ${mood.label}` : "no mood logged"
+                      }${total > 0 ? `, ${done} of ${total} steps done` : ""}`}
+                    className={className}
+
+                    key={key}
+                    onClick={(event) => openDay(key, event.currentTarget)}
+                    type="button"
+                  >
+                    <span className={styles.dayNumber}>{day}</span>
+                    {mood ? (
+                      <span aria-hidden="true" className={styles.dayFace}>
+                        {mood.emoji}
+                      </span>
+                    ) : checkin ? (
+                      <span aria-hidden="true" className={styles.dayMark} />
+                    ) : (
+                      <span aria-hidden="true" className={styles.dayEmpty}>
+                        ·
+                      </span>
+                    )}
+                    {total > 0 ? (
+                      <span aria-hidden="true" className={styles.dayBar}>
+                        <span
+                          className={styles.dayBarFill}
+                          style={{ width: `${percent}%` }}
+                        />
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
       </div>
@@ -471,11 +489,13 @@ export default function CalendarPage() {
                 </span>
               </div>
 
-              {isReady ? (
+              {isReady && detail.steps.length > 0 ? (
                 <div className={styles.summaryRow}>
                   <span className={styles.summaryLabel}>Steps</span>
                   <span className={styles.summaryValue}>
-                    {detail.done.length} done, {detail.skipped.length} skipped
+                    {isFutureDay
+                      ? `${detail.tasksTotal} planned`
+                      : `${detail.tasksDone} of ${detail.tasksTotal} done`}
                   </span>
                 </div>
               ) : null}
@@ -529,29 +549,25 @@ export default function CalendarPage() {
                     </div>
                   ) : null}
 
-                  <div className={styles.block}>
-                    <p className={styles.summaryLabel}>
-                      Steps done ({detail.done.length})
-                    </p>
-                    {detail.done.length > 0 ? (
-                      <ul className={styles.stepList}>
-                        {detail.done.map((step, index) => (
-                          <StepItem key={`done-${index}`} step={step} />
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className={styles.muted}>No steps marked done</p>
-                    )}
-                  </div>
-
-                  {detail.skipped.length > 0 ? (
+                  {detail.steps.length > 0 ? (
                     <div className={styles.block}>
                       <p className={styles.summaryLabel}>
-                        Steps skipped ({detail.skipped.length})
+                        {isFutureDay ? "Planned steps" : "Steps"}
                       </p>
+                      <div className={styles.progressTrack}>
+                        <div
+                          className={styles.progressFill}
+                          style={{ width: `${selectedPercent}%` }}
+                        />
+                      </div>
                       <ul className={styles.stepList}>
-                        {detail.skipped.map((step, index) => (
-                          <StepItem key={`skipped-${index}`} step={step} />
+                        {detail.steps.map((step) => (
+                          <StepItem
+                            isFuture={isFutureDay}
+                            isToday={isTodayDay}
+                            key={step.id}
+                            step={step}
+                          />
                         ))}
                       </ul>
                     </div>
@@ -559,7 +575,7 @@ export default function CalendarPage() {
 
                   {nothingLogged ? (
                     <p className={styles.muted}>
-                      Nothing was logged on this day.
+                      Nothing was planned or logged on this day.
                     </p>
                   ) : null}
                 </>

@@ -12,6 +12,7 @@ Supabase project. Run them in the Supabase **SQL Editor**, in this order:
 | 7 | `07_health_records.sql` | Creates the `health_records` table (medications, allergies, vaccinations) with its grants and RLS policy |
 | 8 | `08_account_delete.sql` | Account deletion: cascade deletes, the `account_registry` table, and `delete_my_account()`. Run it on an existing database. |
 | 9 | `09_admin.sql` | The `admins` table and the admin functions (overview, users list, delete user). Run it after 08. |
+| 10 | `10_measurements.sql` | Creates the `measurements` table (weight, blood sugar, heart rate, height) with its grants and RLS policy |
 
 To run one: open the SQL Editor, click **New query**, paste the file, click **Run**.
 Scripts 1 to 3 and 7 are for a **new empty** project. Running them again on an existing
@@ -38,6 +39,7 @@ The scripts contain no passwords, keys or test users.
 | `account_registry` | One row per account: email, created date, `active` or `deactivated`, and who deactivated it. The row stays after the account is deleted. Not readable from the browser, only through the admin API. |
 | `admins` | The accounts that are admins. A user can only read their own row, and nobody can change it from the app. Add an admin by hand in the SQL Editor. |
 | `health_records` | A user's medications, allergies and vaccinations for the My health page: `type` (`medication`, `allergy` or `vaccination`), `name`, optional `note` |
+| `measurements` | Numbers a user records over time for the Measurements page: `type` (`weight`, `blood_sugar`, `heart_rate` or `height`), `value` (greater than 0), `unit`, `measured_on` and an optional `note` |
 
 ## Privacy rules (RLS)
 
@@ -57,6 +59,7 @@ The scripts contain no passwords, keys or test users.
 - Sign up should send `first_name` and `last_name` in `options.data`. If it does
   not, the profile names start empty and are edited with `PATCH /api/profile`.
 - Deleting an account also deletes its health records (`on delete cascade` on `health_records.user_id`).
+- Deleting an account also deletes its measurements (`on delete cascade` on `measurements.user_id`).
 
 ## Changes made after the first version
 
@@ -71,6 +74,7 @@ is clear when you read the project:
 - `on delete cascade` on `symptom_logs.checkin_id`.
 - `goals` table (own rows only, `user_id` with `on delete cascade`, status check).
 - `health_records` table (own rows only, `user_id` with `on delete cascade`, type check) in `07_health_records.sql`.
+- `measurements` table (own rows only, `user_id` with `on delete cascade`, type and value checks) in `10_measurements.sql`.
 
 ## Note
 

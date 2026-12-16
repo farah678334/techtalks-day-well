@@ -197,6 +197,20 @@
   font-size: 26px;
   line-height: 1;
 }
+.dayBar {
+  width: 80%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--soft-accent);
+}
+
+.dayBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary-accent);
+}
 
 .errorNotice {
   display: flex;
@@ -237,7 +251,7 @@
 .dialog {
   display: grid;
   gap: 16px;
-  width: min(480px, 100%);
+  width: min(680px, 100%);
   max-height: calc(100vh - 40px);
   padding: clamp(20px, 4vw, 28px);
   overflow-y: auto;
@@ -364,7 +378,7 @@
   align-items: center;
   gap: 8px;
   color: var(--foreground);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
   line-height: 1.4;
 }
@@ -422,4 +436,45 @@
   .day {
     transition: none;
   }
+}
+
+.stepItem {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepText {
+  display: grid;
+  gap: 2px;
+}
+
+.statusTag {
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.statusDone {
+  border-color: var(--primary-emphasis);
+  background: var(--soft-accent);
+  color: var(--primary-emphasis);
+}
+
+.progressTrack {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--soft-accent);
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary-accent);
 }

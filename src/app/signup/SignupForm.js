@@ -67,7 +67,12 @@ function EmailStep({
         <span />
       </div>
 
-      <form className={styles.form} noValidate onSubmit={onEmailSubmit}>
+      <form
+        className={styles.form}
+        method="post"
+        noValidate
+        onSubmit={onEmailSubmit}
+      >
         <div className={styles.field}>
           <label className={styles.label} htmlFor="signup-first-name">
             First name
@@ -215,6 +220,7 @@ function PasswordStep({
 
       <form
         className={styles.form}
+        method="post"
         noValidate
         onSubmit={onSubmit}
         aria-busy={isSubmitting}

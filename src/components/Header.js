@@ -8,6 +8,7 @@ import {
   ChevronDown,
   HeartPulse,
   Pill,
+  Ruler,
   ShieldAlert,
   Syringe,
 } from "lucide-react";
@@ -40,6 +41,7 @@ const healthNavigation = [
   },
   { label: "Allergies", href: "/my-health/allergies", icon: ShieldAlert },
   { label: "Vaccinations", href: "/my-health/vaccinations", icon: Syringe },
+  { label: "Measurements", href: "/measurements", icon: Ruler },
 ];
 
 const profileItems = [

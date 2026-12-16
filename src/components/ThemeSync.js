@@ -15,6 +15,10 @@ export default function ThemeSync() {
         const response = await fetch("/api/profile", {
           credentials: "same-origin",
         });
+                if (response.status === 401) {
+          applyTheme("light");
+          return;
+        }
         if (!response.ok) return;
         const body = await response.json();
         if (active && body?.data?.theme) applyTheme(body.data.theme);

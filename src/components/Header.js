@@ -4,7 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Pill, ShieldAlert, Syringe } from "lucide-react";
+import {
+  ChevronDown,
+  HeartPulse,
+  Pill,
+  ShieldAlert,
+  Syringe,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import styles from "./Header.module.css";
 
@@ -22,6 +28,11 @@ const authenticatedNavigation = [
 ];
 
 const healthNavigation = [
+  {
+    label: "Health Conditions",
+    href: "/health-conditions",
+    icon: HeartPulse,
+  },
   {
     label: "Medications & Supplements",
     href: "/my-health/medications",
@@ -202,7 +213,7 @@ export default function Header() {
         }
       });
 
-       async function refreshAccount() {
+    async function refreshAccount() {
       const { data } = await supabase.auth.getSession();
       void updateAccount(data.session?.user ?? null);
     }
@@ -289,6 +300,7 @@ export default function Header() {
       return;
     }
 
+    setIsLoggingOut(false);
     closeMenu();
     router.replace("/signin");
     router.refresh();
@@ -353,9 +365,8 @@ export default function Header() {
                 aria-controls="desktop-health-menu"
                 aria-expanded={healthMenuOpen}
                 aria-current={healthNavigationActive ? "page" : undefined}
-                className={`${styles.navLink} ${styles.healthNavTrigger} ${
-                  healthNavigationActive ? styles.activeNavLink : ""
-                }`}
+                className={`${styles.navLink} ${styles.healthNavTrigger} ${healthNavigationActive ? styles.activeNavLink : ""
+                  }`}
                 type="button"
                 onClick={() => setHealthMenuOpen((open) => !open)}
               >
@@ -380,9 +391,8 @@ export default function Header() {
                     return (
                       <Link
                         aria-current={active ? "page" : undefined}
-                        className={`${styles.healthDropdownLink} ${
-                          active ? styles.healthDropdownLinkActive : ""
-                        }`}
+                        className={`${styles.healthDropdownLink} ${active ? styles.healthDropdownLinkActive : ""
+                          }`}
                         href={item.href}
                         key={item.href}
                         onClick={closeMenu}
@@ -410,9 +420,8 @@ export default function Header() {
               <button
                 className={styles.avatarButton}
                 type="button"
-                aria-label={`Open profile menu for ${
-                  account.name || account.email || "your account"
-                }`}
+                aria-label={`Open profile menu for ${account.name || account.email || "your account"
+                  }`}
                 aria-expanded={profileMenuOpen}
                 aria-controls="profile-menu"
                 onClick={() => {
@@ -534,9 +543,8 @@ export default function Header() {
                 aria-controls="mobile-health-menu"
                 aria-expanded={healthMenuOpen}
                 aria-current={healthNavigationActive ? "page" : undefined}
-                className={`${styles.mobileLink} ${styles.mobileHealthTrigger} ${
-                  healthNavigationActive ? styles.mobileHealthActive : ""
-                }`}
+                className={`${styles.mobileLink} ${styles.mobileHealthTrigger} ${healthNavigationActive ? styles.mobileHealthActive : ""
+                  }`}
                 type="button"
                 onClick={() => setHealthMenuOpen((open) => !open)}
               >
@@ -561,9 +569,8 @@ export default function Header() {
                     return (
                       <Link
                         aria-current={active ? "page" : undefined}
-                        className={`${styles.mobileHealthLink} ${
-                          active ? styles.mobileHealthLinkActive : ""
-                        }`}
+                        className={`${styles.mobileHealthLink} ${active ? styles.mobileHealthLinkActive : ""
+                          }`}
                         href={item.href}
                         key={item.href}
                         onClick={closeMenu}

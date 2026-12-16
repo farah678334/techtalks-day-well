@@ -48,7 +48,7 @@ function getToday() {
 }
 
 function formatDate(date) {
-  const [year, month, day] = date.split("-");
+  const [, month, day] = date.split("-");
 
   return `${day}/${month}`;
 }
@@ -208,13 +208,13 @@ function MeasurementsPage() {
     const x =
       chartPadding.left +
       (index / (chartMeasurements.length - 1)) *
-        (chartWidth - chartPadding.left - chartPadding.right);
+      (chartWidth - chartPadding.left - chartPadding.right);
 
     const y =
       chartHeight -
       chartPadding.bottom -
       ((item.value - minimum) / range) *
-        (chartHeight - chartPadding.top - chartPadding.bottom);
+      (chartHeight - chartPadding.top - chartPadding.bottom);
 
     return { x, y, ...item };
   });
@@ -224,36 +224,35 @@ function MeasurementsPage() {
   return (
     <main className={styles.measurements}>
       <div className={styles.content}>
-               <header className={styles.pageHeader}>
-  <div className={styles.headingGroup}>
-    <div className={styles.iconBox}>
-      <Ruler className={styles.titleIcon} size={26} />
-    </div>
+        <header className={styles.pageHeader}>
+          <div className={styles.headingGroup}>
+            <div className={styles.iconBox}>
+              <Ruler className={styles.titleIcon} size={26} />
+            </div>
 
-    <div className={styles.headingText}>
-      <p className={styles.eyebrow}>DAYWELL / MY HEALTH</p>
-      <h1>Measurements</h1>
-    </div>
-  </div>
+            <div className={styles.headingText}>
+              <p className={styles.eyebrow}>DAYWELL / MY HEALTH</p>
+              <h1>Measurements</h1>
+            </div>
+          </div>
 
-  <p className={styles.supportingText}>
-    Keep track of your health measurements over time.
-  </p>
+          <p className={styles.supportingText}>
+            Keep track of your health measurements over time.
+          </p>
 
-  <div className={styles.disclaimer}>
-    <HeartPulse size={16} />
-    <span>A personal tracking tool, not medical advice.</span>
-  </div>
-</header>
+          <div className={styles.disclaimer}>
+            <HeartPulse size={16} />
+            <span>A personal tracking tool, not medical advice.</span>
+          </div>
+        </header>
 
         <nav className={styles.typeTabs} aria-label="Measurement types">
           {MEASUREMENT_TYPES.map(({ value, label, Icon }) => (
             <button
               key={value}
               type="button"
-              className={`${styles.typeTab} ${
-                selectedType === value ? styles.activeTab : ""
-              }`}
+              className={`${styles.typeTab} ${selectedType === value ? styles.activeTab : ""
+                }`}
               aria-pressed={selectedType === value}
               onClick={() => handleTypeChange(value)}
             >
@@ -263,26 +262,14 @@ function MeasurementsPage() {
           ))}
         </nav>
 
-        {actionError && (
-          <div className={styles.actionError} role="alert">
-            <AlertCircle size={18} aria-hidden="true" />
-            <p>{actionError}</p>
-            <button
-              type="button"
-              onClick={() => setActionError("")}
-              aria-label="Dismiss message"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
-        )}
+
 
         <section className={styles.chartCard} aria-labelledby="chart-title">
           <div className={styles.cardHeading}>
             <div>
               <p className={styles.eyebrow}>YOUR HISTORY</p>
               <h2 id="chart-title">
-                 {selectedMeasurementType.label} Over Time ({selectedMeasurementType.unit})
+                {selectedMeasurementType.label} Over Time ({selectedMeasurementType.unit})
               </h2>
             </div>
             <span className={styles.unitLabel}>
@@ -303,7 +290,7 @@ function MeasurementsPage() {
                 <button
                   type="button"
                   className={styles.textButton}
-                  onClick={() => setSelectedType((current) => current + 1)}
+                  onClick={() => setReloadKey((current) => current + 1)}
                 >
                   Try again
                 </button>
@@ -337,46 +324,46 @@ function MeasurementsPage() {
                 />
 
                 <polyline
-  points={chartLine}
-  className={styles.chartLine}
-/>
+                  points={chartLine}
+                  className={styles.chartLine}
+                />
 
-{points.map((point) => (
-  <g key={point.id}>
-    <circle
-      cx={point.x}
-      cy={point.y}
-      r="5"
-      className={styles.chartPoint}
-    />
+                {points.map((point) => (
+                  <g key={point.id}>
+                    <circle
+                      cx={point.x}
+                      cy={point.y}
+                      r="5"
+                      className={styles.chartPoint}
+                    />
 
-    <text
-      x={point.x}
-      y={point.y - 12}
-      className={styles.chartLabel}
-      textAnchor="middle"
-    >
-      {point.value} {point.unit}
-    </text>
+                    <text
+                      x={point.x}
+                      y={point.y - 12}
+                      className={styles.chartLabel}
+                      textAnchor="middle"
+                    >
+                      {point.value} {point.unit}
+                    </text>
 
-    <title>
-      {formatDate(point.measured_on)}: {point.value} {point.unit}
-    </title>
-  </g>
-))}
+                    <title>
+                      {formatDate(point.measured_on)}: {point.value} {point.unit}
+                    </title>
+                  </g>
+                ))}
 
-{points.map((point) => (
-  <text
-    key={`date-${point.id}`}
-    x={point.x}
-    y={chartHeight - 8}
-    className={styles.chartLabel}
-    textAnchor="middle"
-  >
-    {formatDate(point.measured_on)}
-  </text>
-))}
-</svg>
+                {points.map((point) => (
+                  <text
+                    key={`date-${point.id}`}
+                    x={point.x}
+                    y={chartHeight - 8}
+                    className={styles.chartLabel}
+                    textAnchor="middle"
+                  >
+                    {formatDate(point.measured_on)}
+                  </text>
+                ))}
+              </svg>
             </div>
           )}
         </section>
@@ -392,7 +379,19 @@ function MeasurementsPage() {
               </h2>
             </div>
           </div>
-
+          {actionError && (
+            <div className={styles.actionError} role="alert">
+              <AlertCircle size={18} aria-hidden="true" />
+              <p>{actionError}</p>
+              <button
+                type="button"
+                onClick={() => setActionError("")}
+                aria-label="Dismiss message"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           <form
             id="measurement-form"
             className={styles.measurementForm}

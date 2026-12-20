@@ -1,0 +1,734 @@
+.dashboard {
+  min-height: 100vh;
+  padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 52px) 28px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.content {
+  display: grid;
+  width: min(1180px, 100%);
+  gap: 24px;
+  margin: 0 auto;
+}
+
+.pageHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+  align-items: stretch;
+  gap: 24px;
+}
+
+.greeting,
+.energyCard,
+.progressCard,
+.tasksCard {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.greeting {
+  display: flex;
+  min-height: 210px;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(22px, 3vw, 34px);
+}
+
+.eyebrow {
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.greeting h1 {
+  color: var(--foreground);
+  font-size: clamp(27px, 3.2vw, 38px);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.supportingText {
+  margin-top: 11px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.dateLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 19px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dateLabel svg {
+  color: var(--primary-emphasis);
+}
+
+.energyCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(20px, 3vw, 30px);
+}
+
+.energyHeading h2 {
+  color: var(--foreground);
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.energyOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.energyOption {
+  display: flex;
+  min-width: 0;
+  min-height: 88px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 5px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease,
+    color 150ms ease, transform 150ms ease;
+}
+
+.energyOption:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-accent);
+  color: var(--primary-emphasis);
+}
+
+.energyOption:focus-visible,
+.showAllButton:focus-visible,
+.addButton:focus-visible,
+.primaryButton:focus-visible,
+.actionError button:focus-visible,
+.completedSection summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.energySelected {
+  border-color: var(--primary-accent);
+  background: color-mix(in srgb, var(--soft-accent) 48%, var(--surface));
+  color: var(--primary-emphasis);
+  box-shadow: inset 0 0 0 1px var(--primary-accent);
+}
+
+.lightDayBanner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--primary-accent) 32%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--soft-accent) 50%, var(--surface));
+  color: var(--foreground);
+}
+
+.lightDayBanner > svg {
+  flex: none;
+  color: var(--primary-emphasis);
+}
+
+.lightDayBanner p {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.lightDayBanner p span {
+  color: var(--muted-foreground);
+}
+
+.showAllButton {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--primary-accent);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--primary-emphasis);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.showAllButton:hover {
+  background: color-mix(in srgb, var(--soft-accent) 55%, var(--surface));
+}
+
+.actionError {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-accent) 35%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--soft-accent) 38%, var(--surface));
+  color: var(--foreground);
+}
+
+.actionError > svg {
+  flex: none;
+}
+
+.actionError p {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.actionError button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.actionError button:hover {
+  background: color-mix(in srgb, var(--soft-accent) 55%, var(--surface));
+}
+
+.dashboardGrid {
+  display: grid;
+  grid-template-areas: "tasks progress";
+  grid-template-columns: minmax(0, 1.35fr) minmax(310px, 0.85fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.tasksCard {
+  grid-area: tasks;
+  padding: clamp(18px, 2.4vw, 28px);
+}
+
+.progressCard {
+  position: sticky;
+  top: 24px;
+  grid-area: progress;
+  padding: clamp(20px, 2.6vw, 30px);
+}
+
+.cardHeading h2,
+.tasksHeading h2 {
+  color: var(--foreground);
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+
+.todayProgress {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 23px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.progressRing {
+  position: relative;
+  display: grid;
+  width: 88px;
+  height: 88px;
+  flex: none;
+  place-items: center;
+}
+
+.progressRing svg,
+.weeklyIndicator svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.ringTrack,
+.ringValue,
+.weeklyTrack,
+.weeklyValue {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.ringTrack {
+  stroke: var(--border);
+  stroke-width: 7;
+}
+
+.ringValue {
+  stroke: var(--primary-accent);
+  stroke-width: 7;
+  transition: stroke-dashoffset 300ms ease;
+}
+
+.progressRing > span {
+  color: var(--foreground);
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+.progressSummary h3,
+.weeklyHeading h3 {
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.progressSummary p {
+  margin-top: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.progressSummary .skippedSummary {
+  margin-top: 3px;
+}
+
+.weeklySection {
+  padding-top: 20px;
+}
+
+.weeklyHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.weeklyHeading > span {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.weeklyList {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 17px;
+  padding: 0;
+  list-style: none;
+}
+
+.weeklyDay {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 5px;
+}
+
+.weekDayName {
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.weeklyIndicator {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.weeklyTrack {
+  stroke: var(--border);
+  stroke-width: 5;
+}
+
+.weeklyValue {
+  stroke: var(--primary-accent);
+  stroke-width: 5;
+}
+
+.weekProgressValue {
+  color: var(--foreground);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.weeklyEmpty {
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tasksHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 13px;
+}
+
+.addButton,
+.primaryButton {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid var(--primary-emphasis);
+  border-radius: 10px;
+  background: var(--primary-emphasis);
+  color: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.addButton:hover,
+.primaryButton:hover {
+  transform: translateY(-1px);
+  background: var(--primary-accent);
+}
+
+.taskGroups {
+  display: grid;
+  gap: 18px;
+}
+
+.taskGroup {
+  min-width: 0;
+}
+
+.groupHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 3px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.groupHeading span,
+.completedCount {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--soft-accent) 65%, var(--surface));
+  color: var(--foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.taskList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emptyState {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 44px 20px;
+  text-align: center;
+}
+
+.emptyState > svg,
+.noActiveTasks > svg {
+  color: var(--primary-emphasis);
+}
+
+.emptyState h3 {
+  color: var(--foreground);
+  font-size: 17px;
+}
+
+.emptyState p,
+.noActiveTasks p {
+  max-width: 340px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.emptyState .primaryButton {
+  margin-top: 6px;
+}
+
+.noActiveTasks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 0;
+}
+
+.noActiveTasks > svg {
+  flex: none;
+}
+
+.completedSection {
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.completedSection > summary {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  gap: 9px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.completedSection > summary::-webkit-details-marker {
+  display: none;
+}
+
+.completedSection > summary::after {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  content: "";
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 140ms ease;
+}
+
+.completedSection[open] > summary::after {
+  transform: rotate(225deg) translate(-2px, -1px);
+}
+
+.completedSection > .taskList {
+  padding-bottom: 4px;
+}
+
+.disclaimer {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.stateCard {
+  display: flex;
+  width: min(620px, 100%);
+  align-items: flex-start;
+  gap: 14px;
+  margin: min(15vh, 120px) auto 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.stateCard > svg {
+  flex: none;
+  color: var(--primary-emphasis);
+}
+
+.spinner {
+  animation: spin 900ms linear infinite;
+}
+
+.stateCopy h1 {
+  font-size: 20px;
+}
+
+.stateCopy p {
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.stateCopy .primaryButton {
+  margin-top: 16px;
+}
+
+.stateCard[role="status"] {
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .pageHeader {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 0.9fr);
+  }
+
+  .dashboardGrid {
+    grid-template-areas:
+      "progress"
+      "tasks";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .progressCard {
+    position: static;
+  }
+}
+
+@media (max-width: 680px) {
+  .dashboard {
+    padding: 18px 14px 22px;
+  }
+
+  .content {
+    gap: 16px;
+  }
+
+  .pageHeader {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .greeting {
+    min-height: auto;
+    padding: 22px 20px;
+  }
+
+  .energyCard {
+    padding: 20px 16px;
+  }
+
+  .energyOptions {
+    gap: 7px;
+    margin-top: 15px;
+  }
+
+  .energyOption {
+    min-height: 78px;
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+
+  .lightDayBanner {
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .lightDayBanner p {
+    min-width: calc(100% - 34px);
+  }
+
+  .showAllButton {
+    width: 100%;
+  }
+
+  .dashboardGrid {
+    gap: 16px;
+  }
+
+  .tasksCard,
+  .progressCard {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  .tasksHeading {
+    align-items: flex-start;
+  }
+
+  .addButton {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .todayProgress {
+    gap: 14px;
+  }
+
+  .progressRing {
+    width: 76px;
+    height: 76px;
+  }
+
+  .progressRing > span {
+    font-size: 19px;
+  }
+
+  .weeklyList {
+    gap: 2px;
+  }
+
+  .weeklyIndicator {
+    width: 28px;
+    height: 28px;
+  }
+
+  .weekDayName,
+  .weekProgressValue {
+    font-size: 9px;
+  }
+
+  .stateCard {
+    margin-top: 8vh;
+    padding: 20px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energyOption,
+  .ringValue,
+  .completedSection > summary::after,
+  .addButton,
+  .primaryButton {
+    transition: none;
+  }
+
+  .spinner {
+    animation: none;
+  }
+}

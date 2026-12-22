@@ -189,8 +189,8 @@
 
 .profileSummary {
   display: grid;
-  gap: 3px;
-  padding: 17px 18px 14px;
+  gap: 4px;
+  padding: 16px 18px 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -209,27 +209,6 @@
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.profileConditionsLink {
-  width: fit-content;
-  margin-top: 5px;
-  color: var(--primary-emphasis);
-  font-size: 13px;
-  font-weight: 650;
-  transition: color 150ms ease;
-}
-
-.profileConditionsLink:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.profileConditionsLink:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-  border-radius: 3px;
 }
 
 .profileMenuList {
@@ -538,7 +517,6 @@
   .signupLink,
   .avatarButton,
   .profileMenuItem,
-  .profileConditionsLink,
   .healthChevron,
   .healthChevronOpen,
   .healthDropdownLink,

@@ -436,13 +436,6 @@ export default function Header() {
                     {account.email && (
                       <span className={styles.profileEmail}>{account.email}</span>
                     )}
-                    <Link
-                      className={styles.profileConditionsLink}
-                      href="/health-conditions"
-                      onClick={closeMenu}
-                    >
-                      Manage health conditions
-                    </Link>
                   </div>
                   <nav aria-label="Account navigation">
                     <ul className={styles.profileMenuList}>

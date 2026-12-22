@@ -95,7 +95,7 @@ export default function Footer() {
             <h2 id="footer-contact" className={styles.groupHeading}>
               Contact
             </h2>
-            <p className={styles.contactLabel}>Email</p>
+            
             <a
               className={styles.contactLink}
               href="mailto:hello@daywellhealth.com"
